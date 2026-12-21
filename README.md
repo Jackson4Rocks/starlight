@@ -6,11 +6,9 @@
 
 *Built with Ignis for the modern Wayland experience*
 
-[![Discord](https://img.shields.io/badge/Discord-Join%20Server-5865F2?logo=discord&logoColor=white)](https://discord.gg/XjyxD3y5a5)
-![Stars](https://img.shields.io/github/stars/debuggyo/Exo)
-![Last Commit](https://img.shields.io/github/last-commit/debuggyo/Exo)
+![Stars](https://img.shields.io/github/stars/Jackson4Rocks/starlight)
+![Last Commit](https://img.shields.io/github/last-commit/Jackson4Rocks/starlight)
 
-**[Join the Starlight Discord](https://discord.gg/XjyxD3y5a5)** for support and to showcase your Starlight setup!
 
 </div>
 
@@ -39,28 +37,17 @@
 
 ## 📸 Screenshots
 
-<img width="1920" height="1080" src="https://github.com/user-attachments/assets/c60deecf-02e0-4288-a61d-de355cb12aba" />
+![Starlight screenshot 1](./Screengrabs/Screenshot%202026-12-21%2023-32-04.png)
+![Starlight screenshot 2](./Screengrabs/Screenshot%202026-12-21%2023-32-14.png)
+![Starlight screenshot 3](./Screengrabs/Screenshot%202026-12-21%2023-33-17.png)
+![Starlight screenshot 4](./Screengrabs/Screenshot%202026-12-21%2023-38-12.png)
+![Starlight screenshot 5](./Screengrabs/Screenshot%202026-12-21%2023-38-19.png)
 
-<img width="1920" height="1080" src="https://github.com/user-attachments/assets/c65f5bfb-c72d-4f36-bdef-b68613759f59" />
+### Preview Recording
 
-<img width="1920" height="1080" src="https://github.com/user-attachments/assets/286a527a-bd9b-478b-bc1d-d852b7cdbf16" />
+<video src="https://raw.githubusercontent.com/Jackson4Rocks/starlight/main/Screengrabs/preview.mp4" controls width="100%" preload="metadata"></video>
 
-<img width="1920" height="1080" src="https://github.com/user-attachments/assets/cccad6cd-8866-40b4-b90a-d36bde8d20c6" />
-
-<img width="1920" height="1080" src="https://github.com/user-attachments/assets/3a02e717-42de-4c5e-9aba-78d9840e5d5a" />
-
-<img width="1920" height="1080" src="https://github.com/user-attachments/assets/5e4b3080-8950-4e3c-9870-40439c58180c" />
-
-<img width="1920" height="1080" src="https://github.com/user-attachments/assets/8c12f006-3659-4c63-94c5-e262b854a22a" />
-
-
-### Videos
-
-https://github.com/user-attachments/assets/c6b4ffcb-1be7-4a95-b03d-33bfe748756d
-
-https://github.com/user-attachments/assets/78e35d82-5fe9-4986-b545-80fc59bc4784
-
----
+[▶ Watch or download the Starlight preview](./Screengrabs/preview.mp4)
 
 ## 📋 Dependencies
 
@@ -106,7 +93,7 @@ sudo dnf install curl git python3  # For Fedora
 sudo pacman -S curl git python3    # For Arch
 
 # Download and run installer
-curl -sSL https://raw.githubusercontent.com/debuggyo/Exo/main/starlightinstall.py -o starlightinstall.py && python3 starlightinstall.py
+curl -sSL https://raw.githubusercontent.com/Jackson4Rocks/starlight/main/starlightinstall.py -o starlightinstall.py && python3 starlightinstall.py
 ```
 
 The installer provides a menu with:
@@ -170,8 +157,8 @@ Install all dependencies listed above using your distribution's package manager.
 mkdir -p ~/.config/ignis
 
 # Clone repository
-git clone https://github.com/debuggyo/Exo
-cd Exo
+git clone https://github.com/Jackson4Rocks/starlight.git
+cd starlight
 
 # Copy configuration files
 cp -r ignis ~/.config/
@@ -418,8 +405,7 @@ This ensures window corners match the screen/bar corners. These can be adjusted 
 
 ### Getting Help
 
-- 💬 **[Join the Starlight Discord](https://discord.gg/XjyxD3y5a5)** for support and community help
-- 📝 Check the [Issues](https://github.com/debuggyo/Exo/issues) page for known problems
+- 📝 Check the [Starlight Issues](https://github.com/Jackson4Rocks/starlight/issues) page for known problems
 - 🐛 Report bugs with detailed logs and system information
 
 ---
@@ -437,12 +423,20 @@ This ensures window corners match the screen/bar corners. These can be adjusted 
 ### Starlight Contributors
 
 - **Leon Sony (Jackson4Rocks)** - Project Maintainer
-- **debuggyo** - Special Thanks — Exo Shell foundation
+- **[debuggyo](https://github.com/debuggyo)** - Original creator of Exo; special thanks for the foundation Starlight builds upon
+
+## 🌱 Continuing the Legacy
+
+Starlight is an independent derivative of **[Exo](https://github.com/debuggyo/Exo)**, the original shell project created by **[debuggyo](https://github.com/debuggyo)**. Exo is the foundation from which Starlight grew, and its ideas, implementation, and the work put into it deserve to be recognised.
+
+This project is intended to carry that work forward with gratitude: to keep building on the foundation, evolve the experience in Starlight's own direction, and preserve the spirit of the original project rather than erase where it came from. The original creator remains an important part of this story. Starlight exists because of the groundwork laid by Exo and the effort of the person who created it, and that legacy will continue to be acknowledged as the project moves ahead.
+
+---
 
 ---
 
 <div align="center">
 
-**[⭐ Star this repo](https://github.com/debuggyo/Exo)** • **[💬 Join Discord](https://discord.gg/XjyxD3y5a5)** • **[🐛 Report Issues](https://github.com/debuggyo/Exo/issues)**
+**[⭐ Star Starlight](https://github.com/Jackson4Rocks/starlight)** • **[🐛 Report Issues](https://github.com/Jackson4Rocks/starlight/issues)**
 
 </div>
