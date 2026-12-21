@@ -2,7 +2,7 @@
 
 ![Starlight](branding/starlight-banner.jpeg)
 
-**A Material 3 Expressive desktop shell for Niri and Hyprland**
+**An Expressive Shell for Hyprland**
 
 *Built with Ignis for the modern Wayland experience*
 
