@@ -188,3 +188,116 @@
         padding-bottom: 10px;
     }
 }
+
+/* ---------- System Monitor cards ---------- */
+.sysmon-card {
+    background-color: colors.$surface_container_high;
+    border: 1px solid rgba(colors.$outline_variant, 0.45);
+    border-radius: 20px;
+    padding: 12px 14px;
+    min-width: 150px;
+    transition: background-color 180ms ease, border-color 180ms ease;
+
+    &:hover {
+        background-color: colors.$surface_container_highest;
+        border-color: rgba(colors.$primary, 0.5);
+    }
+}
+
+.sysmon-icon {
+    font-family: "Material Symbols Outlined", "Material Icons Outlined";
+    font-size: 1.7rem;
+    color: colors.$primary;
+}
+
+.sysmon-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: colors.$on_surface_variant;
+}
+
+.sysmon-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: colors.$on_surface;
+}
+
+.sysmon-detail {
+    font-size: 0.85rem;
+    color: colors.$on_surface_variant;
+    opacity: 0.9;
+}
+
+.sysmon-model {
+    font-size: 0.78rem;
+    color: colors.$on_surface_variant;
+    opacity: 0.7;
+}
+
+.sysmon-progress-bar {
+    scale {
+        padding: 0px;
+        trough {
+            background-color: colors.$surface_container_highest;
+            border-radius: 3px;
+            min-height: 5px;
+        }
+        highlight {
+            background-color: colors.$primary;
+            border-radius: 3px;
+            min-height: 5px;
+        }
+        slider {
+            min-height: 11px;
+            min-width: 11px;
+            padding: 0px;
+            margin: -3px 0px;
+            border-radius: 6px;
+            background-color: colors.$primary;
+            outline: unset;
+        }
+    }
+}
+
+/* ---------- Credits ---------- */
+.credits-section {
+    .credits-row {
+        background-color: colors.$surface_container_high;
+        border: 1px solid rgba(colors.$outline_variant, 0.35);
+        border-radius: 16px;
+        padding: 8px 12px;
+        transition: background-color 180ms ease, border-color 180ms ease;
+
+        &:hover {
+            background-color: colors.$surface_container_highest;
+            border-color: rgba(colors.$primary, 0.5);
+        }
+    }
+
+    .credits-role {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: colors.$on_surface_variant;
+    }
+
+    .credits-name {
+        font-size: 1rem;
+        font-weight: 600;
+        color: colors.$on_surface;
+    }
+
+    .credits-github-btn {
+        min-height: 30px;
+        min-width: 90px;
+
+        .m3-button-icon {
+            color: colors.$on_surface_variant;
+            font-size: 16px;
+        }
+
+        &:hover {
+            background-color: colors.$surface_container_highest;
+            .m3-button-icon { color: colors.$primary; }
+        }
+    }
+}

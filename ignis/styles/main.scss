@@ -1,4 +1,4 @@
-@use "../colors";
+@use "colors";
 @use "bar.scss";
 @use "dock.scss";
 @use "corners.scss";
@@ -10,6 +10,13 @@
 @use "osd.scss";
 @use "m3.scss";
 @use "previews.scss";
+@use "calendarpanel.scss";
+@use "clipboard.scss";
+@use "controlcenter.scss";
+@use "desktopwidgets.scss";
+@use "overview.scss";
+@use "keyboard.scss";
+@use "wallpaper_picker.scss";
 
 * {
     outline: unset;
@@ -24,6 +31,21 @@
     outline-color: colors.$secondary;
 }
 
+// Tooltips get a proper dark box (the global reset above would
+// otherwise leave tooltip text floating with no background).
+tooltip {
+    background-color: rgba(colors.$surface_container_highest, 0.96);
+    color: colors.$on_surface;
+    border-radius: 10px;
+    padding: 6px 10px;
+    box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.4);
+
+    label {
+        color: colors.$on_surface;
+        font-size: 9pt;
+    }
+}
+
 .popup-close,
 .popup-close button,
 .popup-close .background {
@@ -32,4 +54,49 @@
 
 separator {
     background-color: colors.$surface_container_highest;
+}
+
+// Starlight branding banner - 16:5 rounded rectangle.
+//
+// The artwork (branding/starlight-background.png, installed to
+// ~/.config/ignis/assets/starlight-background.png) is rendered with
+// content_fit="cover": the image is scaled proportionally and cropped, so
+// it is never stretched. The container itself uses a 16:5 aspect ratio.
+.settings-banner-container {
+    background: colors.$surface_container;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 2px 10px 8px 10px;
+    aspect-ratio: 16 / 5;
+    min-height: 64px;
+    max-height: 130px;
+
+    .settings-banner-inner {
+        width: 100%;
+        height: 100%;
+        background: colors.$primary_container;
+    }
+
+    .settings-banner-image {
+        width: 100%;
+        height: 100%;
+        border-radius: 20px;
+        // cover-fit: proportional scale, crop overflow (never stretch)
+        object-fit: cover;
+    }
+
+    .settings-banner-fallback {
+        font-size: 22pt;
+        font-weight: 700;
+        color: colors.$on_primary_container;
+        letter-spacing: 2px;
+    }
+}
+
+// Ensure the banner image has proper styling
+.settings-banner {
+    background: colors.$primary_container;
+    border-radius: 20px;
+    width: 100%;
+    height: 100%;
 }

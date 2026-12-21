@@ -50,17 +50,17 @@ class PowerMenu(widgets.RevealerWindow):
                     label="Reboot",
                     command="reboot || systemctl reboot",
                 ),
-                PowerMenuButton(icon="lock", label="Lock Screen", command="hyprlock"),
+                PowerMenuButton(icon="lock", label="Lock Screen", command="ignis run-command lock-session"),
                 PowerMenuButton(
                     icon="logout",
                     label="Log Out",
-                    command="niri msg action quit || hyprctl dispatch exit || loginctl terminate-user ''",
+                    command="niri msg action quit || hyprctl dispatch exit || loginctl terminate-user \"$USER\"",
                 ),
                 PowerMenuButton(
                     icon="dark_mode", label="Sleep", command="systemctl suspend"
                 ),
                 PowerMenuButton(
-                    icon="frame_reload", label="Restart Exo", command="ignis reload"
+                    icon="frame_reload", label="Restart Starlight", command="ignis reload"
                 ),
             ],
         )

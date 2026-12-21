@@ -1,0 +1,153 @@
+@use "colors";
+
+// Desktop widgets live in bottom-layer windows; style the widget root
+// itself (never the Window) per Ignis guidance.
+.clock-widget,
+.countdown-widget,
+.calendar-widget,
+.weather-widget,
+.system-widget,
+.notes-widget,
+.music-widget,
+.visualizer-widget,
+.timer-widget {
+    background-color: rgba(colors.$surface_dim, 0.82);
+    color: colors.$on_surface;
+    border-radius: 20px;
+    border: 1px solid rgba(colors.$outline_variant, 0.45);
+    box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.35);
+    padding: 12px;
+}
+
+.widget-edit-mode {
+    border: 2px dashed colors.$primary;
+}
+
+.widget-resize-handle {
+    color: colors.$primary;
+    font-size: 14pt;
+    padding: 2px;
+}
+
+.clock-time {
+    font-size: 34pt;
+    font-weight: 300;
+    color: colors.$on_surface;
+}
+
+.clock-date {
+    font-size: 11pt;
+    color: colors.$on_surface_variant;
+}
+
+.countdown-title {
+    font-size: 12pt;
+    font-weight: 600;
+    color: colors.$on_surface;
+}
+
+.countdown-time {
+    font-size: 20pt;
+    font-weight: 500;
+    color: colors.$primary;
+}
+
+.countdown-date,
+.system-line,
+.weather-desc,
+.weather-details,
+.notes-body {
+    color: colors.$on_surface_variant;
+    font-size: 10pt;
+}
+
+.calendar-month {
+    font-size: 12pt;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.calendar-day-header {
+    color: colors.$on_surface_variant;
+    font-weight: 600;
+    font-size: 9pt;
+}
+
+.calendar-day {
+    color: colors.$on_surface;
+    padding: 2px;
+    border-radius: 8px;
+
+    &.today {
+        background-color: colors.$primary;
+        color: colors.$on_primary;
+        font-weight: 700;
+    }
+}
+
+.weather-temp {
+    font-size: 26pt;
+    font-weight: 300;
+}
+
+.weather-icon {
+    color: colors.$primary;
+}
+
+.music-title {
+    font-size: 12pt;
+    font-weight: 600;
+}
+
+.music-artist,
+.music-status {
+    color: colors.$on_surface_variant;
+    font-size: 10pt;
+}
+
+.music-art {
+    border-radius: 14px;
+    background-color: colors.$surface_container_highest;
+}
+
+.notes-title {
+    font-weight: 600;
+    color: colors.$on_surface;
+}
+
+.notes-entry {
+    background-color: colors.$surface_container_low;
+    border-radius: 10px;
+    padding: 6px 10px;
+}
+
+.visualizer-note {
+    color: colors.$on_surface_variant;
+    font-size: 9pt;
+}
+
+.widget-catalog-card {
+    background-color: colors.$surface_container_low;
+    border: 1px solid colors.$outline_variant;
+    border-radius: 16px;
+    padding: 14px;
+}
+
+.widget-gallery-category {
+    font-weight: 600;
+    color: colors.$primary;
+    margin-top: 10px;
+    margin-bottom: 4px;
+}
+
+.active-widget-row {
+    background-color: colors.$surface_container_low;
+    border-radius: 12px;
+    padding: 8px 10px;
+}
+
+.timer-widget {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}

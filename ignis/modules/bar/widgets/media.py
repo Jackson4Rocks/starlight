@@ -8,8 +8,8 @@ mpris = MprisService.get_default()
 
 class Player(widgets.Box):
     def update_labels_and_icon(self):
-        self.title_label.set_label(str(self.player.title))
-        self.artist_label.set_label(str(self.player.artist))
+        self.title_label.set_label(str(self.player.title or ""))
+        self.artist_label.set_label(str(self.player.artist or ""))
 
         if self.player.art_url:
             self.icon.set_image(self.player.art_url)

@@ -63,8 +63,8 @@ class WindowInfo:
             self.title = self.hyprland.active_window.title or "Empty Workspace"
             self.app_id = self.hyprland.active_window.class_name or "Desktop"
 
-        self.title_label.set_label(self.title)
-        self.appid_label.set_label(self.app_id)
+        self.title_label.set_label(self.title or "")
+        self.appid_label.set_label(self.app_id or "")
 
         self.icon.set_app_id(self.app_id)
         self.icon.set_name(self.title)

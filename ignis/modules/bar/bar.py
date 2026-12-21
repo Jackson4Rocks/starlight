@@ -1,3 +1,5 @@
+from gi.repository import GLib
+
 from ignis.css_manager import CssManager
 from ignis.window_manager import WindowManager
 from scripts import BarStyles
@@ -56,17 +58,17 @@ class Bar:
         vertical = user_settings.interface.bar.vertical
         compact_mode = user_settings.interface.bar.density
 
-        height = 40
-        width = 40
+        height = 32
+        width = 32
         if compact_mode == 1:
-            height = 35
-            width = 35
+            height = 28
+            width = 28
         elif compact_mode == 2:
-            height = 30
-            width = 30
+            height = 24
+            width = 24
         elif compact_mode == 3:
-            height = 25
-            width = 25
+            height = 20
+            width = 20
 
         anchors = (
             [side]
@@ -112,25 +114,35 @@ class Bar:
                 end_widget=self.right_widgets,
             ),
         )
-
+        # The bar itself never translates on workspace switches; the
+        # workspace strip animates its own active highlight (see
+        # modules.bar.widgets.workspaces.Workspaces._slide_active).
         return self.__wins[0]
+
+    def _attach_workspace_transition(self):
+        """No-op retained for API compatibility.
+
+        Workspace changes no longer glide the whole bar (that caused
+        instability and fought the sliding workspace indicator). The
+        workspace strip animates its own active highlight instead.
+        """
 
     def build2(self):
         side = user_settings.interface.bar2.side
         vertical = user_settings.interface.bar2.vertical
         compact_mode = user_settings.interface.bar2.density
 
-        height = 40
-        width = 40
+        height = 32
+        width = 32
         if compact_mode == 1:
-            height = 35
-            width = 35
+            height = 28
+            width = 28
         elif compact_mode == 2:
-            height = 30
-            width = 30
+            height = 24
+            width = 24
         elif compact_mode == 3:
-            height = 25
-            width = 25
+            height = 20
+            width = 20
 
         anchors = (
             [side]
@@ -197,7 +209,7 @@ class Bar:
         visibility_setting = user_settings.interface.modules.visibility
         bar_id_setting = user_settings.interface.modules.bar_id
 
-        widgets = {
+        module_widgets = {
             "launcher": {
                 "name": "launcher",
                 "widget": self.launcher_widget,
@@ -254,12 +266,77 @@ class Bar:
             else:
                 raise ValueError("Invalid bar id")
 
-        for widget in widgets.values():
-            a = getattr(location_setting, widget["name"])
-            b = getattr(bar_id_setting, widget["name"])
+        # Join the clock and the system-info tray into one pill when they
+        # share a bar area and both are visible (their default placement):
+        # one container, one background, instead of two separate pills.
+        def _placement(name):
+            return (
+                getattr(location_setting, name),
+                getattr(bar_id_setting, name),
+                bool(getattr(visibility_setting, name)),
+            )
 
-            location(a, b).append(widget["widget"])
-            widget["widget"].set_visible(getattr(visibility_setting, widget["name"]))
+        tray_loc, tray_bar, tray_vis = _placement("systeminfotray")
+        clock_loc, clock_bar, clock_vis = _placement("clock")
+        joined = tray_vis and clock_vis and tray_loc == clock_loc and tray_bar == clock_bar
+        joined_done = False
+
+        def _detach(widget):
+            parent = widget.get_parent()
+            if parent is not None:
+                try:
+                    parent.remove(widget)
+                except Exception:
+                    widget.unparent()
+
+        for widget in module_widgets.values():
+            name = widget["name"]
+            a, b, vis = _placement(name)
+            wdig = widget["widget"]
+
+            if joined and name in ("systeminfotray", "clock"):
+                if not joined_done:
+                    bar_settings = (
+                        user_settings.interface.bar2 if b == 1 else user_settings.interface.bar
+                    )
+                    wrapper = widgets.Box(
+                        vertical=bool(bar_settings.vertical),
+                        spacing=4,
+                        valign="center",
+                        halign="center",
+                        css_classes=["joined-clock-tray"],
+                    )
+                    for pair_name in ("systeminfotray", "clock"):
+                        pair_widget = module_widgets[pair_name]["widget"]
+                        _detach(pair_widget)
+                        wrapper.append(pair_widget)
+                    location(a, b).append(wrapper)
+                    joined_done = True
+                wdig.set_visible(vis)
+                continue
+
+            area = location(a, b)
+            if wdig.get_parent() is not area:
+                _detach(wdig)
+            area.append(wdig)
+            wdig.set_visible(vis)
+
+        # Workspaces/window-info are driven by Niri/Hyprland IPC. On other
+        # compositors they can only ever show empty placeholders, so hide
+        # them instead of leaving dead space on the bar.
+        try:
+            from ignis.services.niri import NiriService
+            from ignis.services.hyprland import HyprlandService
+
+            _has_compositor = (
+                NiriService.get_default().is_available
+                or HyprlandService.get_default().is_available
+            )
+        except Exception:
+            _has_compositor = True
+        if not _has_compositor:
+            self.workspaces_widget.set_visible(False)
+            self.window_info_widget.set_visible(False)
 
         for area in [
             self.left_widgets,

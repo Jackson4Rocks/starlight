@@ -17,7 +17,7 @@ def relative_time(timestamp: float) -> str:
         return f"{diff // 86400}d"
 
 
-class ExoNotification(widgets.Box):
+class StarlightNotification(widgets.Box):
     def __init__(self, notification: Notification, compact_popup: bool = False) -> None:
         self._timestamp = notification.time
         self._is_expanded = False

@@ -1,3 +1,5 @@
+"""Control Center sliders: volume and display brightness only."""
+
 import asyncio
 from gi.repository import GLib
 from ignis import widgets
@@ -13,6 +15,9 @@ window_manager = WindowManager.get_default()
 class QuickSliders(widgets.Box):
     def __init__(self):
         children = []
+        self.volume_slider = None
+        self.backlight_slider = None
+
         if audio.speaker:
             self.volume_slider = widgets.Scale(
                 min=0,
@@ -64,23 +69,36 @@ class QuickSliders(widgets.Box):
         if backlight.available:
             backlight.connect("notify::brightness", self._on_brightness_changed)
 
+        if audio.speaker:
+            self._on_volume_changed(audio.speaker)
+        if backlight.available:
+            self._on_brightness_changed(backlight)
+
     def _on_volume_changed(self, stream, *_):
+        if self.volume_slider is None:
+            return
         if stream.is_muted:
             self.volume_slider.set_value(0)
         else:
             self.volume_slider.set_value(stream.volume)
 
     def _on_brightness_changed(self, backlight, *_):
+        if self.backlight_slider is None or not backlight.max_brightness:
+            return
         self.backlight_slider.set_value(
             (backlight.brightness / backlight.max_brightness) * 100
         )
 
     def on_volume_changed(self, slider):
+        if audio.speaker is None:
+            return
         value = slider.get_value()
         self.set_suppress_osd_flag()
         audio.speaker.volume = value
 
     def on_backlight_changed(self, slider):
+        if self.backlight_slider is None:
+            return
         value = slider.get_value()
         self.set_suppress_osd_flag()
         backlight.brightness = int((value / 100) * backlight.max_brightness)

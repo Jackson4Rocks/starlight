@@ -1,0 +1,78 @@
+/*
+ * Starlight Default Theme - Cyan/Blue M3 Expressive Palette
+ * Fallback colors used when Matugen hasn't generated a theme yet.
+ * Based on the Starlight logo: electric cyan primary, deep blue secondary.
+ */
+
+$background: #0a0f12;
+$surface: #0a0f12;
+$surface_dim: #0a0f12;
+$surface_bright: #1a2530;
+$surface_container_low: #0f151d;
+$surface_container: #10171c;
+$surface_container_high: #161f2a;
+$surface_container_highest: #1d2836;
+$surface_container_lowest: #080c0f;
+$surface_tint: #00e5ff;
+$surface_variant: #2a3a4a;
+
+$primary: #00e5ff;
+$on_primary: #001a1f;
+$primary_container: #004d55;
+$on_primary_container: #a0ffff;
+$primary_fixed: #84ffff;
+$primary_fixed_dim: #00e5ff;
+$on_primary_fixed: #001214;
+$on_primary_fixed_variant: #00343a;
+
+$secondary: #00bcd4;
+$on_secondary: #001f22;
+$secondary_container: #004b52;
+$on_secondary_container: #80ffff;
+$secondary_fixed: #7affff;
+$secondary_fixed_dim: #00bcd4;
+$on_secondary_fixed: #001416;
+$on_secondary_fixed_variant: #003338;
+
+$tertiary: #40c4ff;
+$on_tertiary: #002026;
+$tertiary_container: #004a55;
+$on_tertiary_container: #b3e5fc;
+$tertiary_fixed: #9ad4ff;
+$tertiary_fixed_dim: #40c4ff;
+$on_tertiary_fixed: #001316;
+$on_tertiary_fixed_variant: #003138;
+
+$error: #ff6b6b;
+$on_error: #2a0000;
+$error_container: #6e0000;
+$on_error_container: #ffdad6;
+
+$outline: #6b7c8a;
+$outline_variant: #3a4a58;
+
+$shadow: #000000;
+$scrim: #000000;
+$inverse_surface: #e5e8eb;
+$inverse_on_surface: #1a2228;
+$inverse_primary: #004d55;
+
+$source_color: #00e5ff;
+
+$on_background: #e0e8ed;
+$on_surface: #e0e8ed;
+$on_surface_variant: #9ab3c1;
+$on_error: #0d0000;
+$on_error_container: #ffdad6;
+$on_primary: #001a1f;
+$on_primary_container: #a0ffff;
+$on_secondary: #001f22;
+$on_secondary_container: #80ffff;
+$on_tertiary: #002026;
+$on_tertiary_container: #b3e5fc;
+$on_primary_fixed: #001214;
+$on_primary_fixed_variant: #00343a;
+$on_secondary_fixed: #001416;
+$on_secondary_fixed_variant: #003338;
+$on_tertiary_fixed: #001316;
+$on_tertiary_fixed_variant: #003138;

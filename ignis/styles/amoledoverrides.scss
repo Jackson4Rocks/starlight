@@ -1,0 +1,48 @@
+@use "colors";
+
+// AMOLED overrides: force true-black surfaces over the Matugen palette.
+// Applied (priority "user") only when Remix AMOLED mode is on in dark mode.
+//
+// NOTE: the bar is intentionally excluded from the blanket black rule. When
+// the bar uses "separated" mode its widget clusters are supposed to show the
+// wallpaper/background; the bar's own solid surface gets true black below,
+// but individual module containers must remain transparent so the wallpaper
+// shows through the separated layout.
+// Only apply true black to the bar background surface itself, not module caps.
+.bar.bar-background,
+.bar.separated.bar-background {
+    background-color: #000000;
+}
+
+// Other Starlight windows also get true black AMOLED surfaces.
+.settings-window,
+.quick-center,
+.launcher-window,
+.powermenu,
+.notification-popup,
+.notification,
+.osd {
+    background-color: #000000;
+}
+
+// Module containers inside separated bars must NOT have forced black backgrounds;
+// they must remain transparent/inherit so the wallpaper shows through.
+/* removed: .bar.separated.bar-background .left-widgets:not(.empty),
+             .bar.separated.bar-background .center-widgets:not(.empty),
+             .bar.separated.bar-background .right-widgets:not(.empty) */
+
+.settings-window scrolledwindow viewport {
+    background-color: #000000;
+}
+
+/* Merged Control Centre popovers under AMOLED: true black, accent kept.
+   Tiles inside the panel keep their palette surfaces so they stay
+   distinguishable from the black panel without any outline. */
+.cc-detail-popover {
+    background-color: #000000;
+}
+
+.quick-center .cc-cal-day.today {
+    background-color: colors.$primary;
+    color: colors.$on_primary;
+}

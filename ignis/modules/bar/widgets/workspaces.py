@@ -1,3 +1,4 @@
+from gi.repository import GLib
 from ignis import widgets, utils
 from ignis.services.niri import NiriService, NiriWorkspace, NiriWindow
 from ignis.services.hyprland import HyprlandService, HyprlandWindow
@@ -14,14 +15,43 @@ elif HyprlandService.get_default().is_available:
 APPLICATIONS = ApplicationsService.get_default()
 
 
+def switch_to_workspace_id(workspace_id: int):
+    """Switch workspace, working around Hyprland 0.55+ Lua dispatch.
+
+    Ignis' HyprlandService sends the legacy `dispatch workspace N`
+    string, which Hyprland's Lua config rejects ("')' expected near
+    'N'"). The Lua dispatcher form works over the same IPC socket.
+    """
+    if not SERVICE:
+        return
+    if isinstance(SERVICE, HyprlandService):
+        try:
+            resp = SERVICE.send_command(
+                f"dispatch hl.dsp.focus({{ workspace = {workspace_id} }})")
+            if resp and "error" not in str(resp).lower():
+                return
+        except Exception:
+            pass
+    try:
+        SERVICE.switch_to_workspace(workspace_id)
+    except Exception:
+        pass
+
+
+def switch_to_workspace_obj(workspace):
+    if isinstance(workspace, NiriWorkspace):
+        switch_to_workspace_id(workspace.idx)
+    else:
+        switch_to_workspace_id(workspace.id)
+
+
 class DummyWorkspace:
     def __init__(self, id: int):
         self.id = id
         self.idx = id
 
     def switch_to(self):
-        if SERVICE:
-            SERVICE.switch_to_workspace(self.id)
+        switch_to_workspace_id(self.id)
 
 
 def get_active_workspace():
@@ -52,6 +82,7 @@ class WorkspaceButton(widgets.Button):
             label_text = str(workspace.id)
 
         self.workspace = workspace
+        self._slide_suppressed = False
         self._label = widgets.Label(label=label_text, halign="center", valign="center")
 
         children = [self._label]
@@ -67,13 +98,17 @@ class WorkspaceButton(widgets.Button):
 
         super().__init__(
             css_classes=["workspace"],
-            on_click=lambda x: self.workspace.switch_to(),
+            on_click=lambda x: switch_to_workspace_obj(self.workspace),
             child=self._main_content_box,
         )
 
         def update_css_classes(*args):
             active_workspace = get_active_workspace()
-            if active_workspace and self.workspace.id == active_workspace.id:
+            if (
+                active_workspace
+                and self.workspace.id == active_workspace.id
+                and not self._slide_suppressed
+            ):
                 self.add_css_class("active")
             else:
                 self.remove_css_class("active")
@@ -87,12 +122,17 @@ class WorkspaceButton(widgets.Button):
             if isinstance(SERVICE, HyprlandService):
                 SERVICE.connect("notify::active-workspace", update_css_classes)
             update_css_classes()
+        self._update_css_classes = update_css_classes
 
         self.update_layout()
         if style == "windows":
             self._update_icons()
             if SERVICE:
                 SERVICE.connect("notify::windows", lambda *args: self._update_icons())
+
+    def set_slide_suppressed(self, suppressed: bool):
+        self._slide_suppressed = suppressed
+        self._update_css_classes()
 
     def _get_windows_for_workspace(self):
         if isinstance(SERVICE, NiriService):
@@ -165,6 +205,14 @@ class WorkspaceButton(widgets.Button):
 
 
 class Workspaces(widgets.EventBox):
+    """Workspace strip with clickable workspaces, sliding active indicator
+    and mouse-wheel navigation.
+
+    Clicking a workspace switches through real compositor IPC. When the
+    active workspace changes (click, keyboard, gesture, IPC) the active
+    highlight slides across the strip instead of the whole bar moving.
+    """
+
     def __init__(self):
         self._workspace_box = widgets.Box(
             css_classes=["workspaces"],
@@ -192,15 +240,107 @@ class Workspaces(widgets.EventBox):
         self._last_style = None
         self._last_workspace_ids = []
         self._last_fixed_enabled = False
+        self._last_page = None
+        self._last_active_id = None
+        self._slide_id = None
+        self._slide_buttons = []
+        self._slide_timer = None
+        self._slide_target = None
+
+        user_settings.remix.animations.connect_option(
+            "workspace_switch", self._update_animation_class
+        )
+        self._update_animation_class()
 
         if SERVICE:
             SERVICE.connect("notify::workspaces", self.update_workspaces)
             SERVICE.connect("notify::active-workspace", self.update_workspaces)
             self.update_workspaces()
-
             self.update_layout()
 
+    # -- animation -----------------------------------------------------------
+    def _update_animation_class(self, *args):
+        if user_settings.remix.animations.workspace_switch:
+            self._workspace_box.remove_css_class("no-anim")
+        else:
+            self._workspace_box.add_css_class("no-anim")
+
+    def _cancel_slide(self):
+        if self._slide_timer is not None:
+            GLib.source_remove(self._slide_timer)
+            self._slide_timer = None
+        for btn in self._slide_buttons:
+            btn.remove_css_class("slide")
+        if self._slide_target is not None:
+            self._slide_target.set_slide_suppressed(False)
+            self._slide_target = None
+        self._slide_buttons = []
+
+    def _slide_active(self, old_id, new_id, animate=True):
+        """Move a sliding highlight from the old workspace to the new one."""
+        self._cancel_slide()
+        buttons = [c for c in self._workspace_box if isinstance(c, WorkspaceButton)]
+        ids = [c.workspace.id for c in buttons]
+        if old_id not in ids or new_id not in ids or old_id == new_id:
+            return
+        if not animate or not user_settings.remix.animations.workspace_switch:
+            return
+
+        start, end = ids.index(old_id), ids.index(new_id)
+        direction = 1 if end > start else -1
+        scale = user_settings.remix.animations.duration_scale or 1.0
+        interval = max(45, int(55 * scale))
+        state = {"index": start}
+        target = buttons[end]
+        target.set_slide_suppressed(True)
+        buttons[start].remove_css_class("active")
+        buttons[start].add_css_class("slide")
+        self._slide_target = target
+        self._slide_buttons = [buttons[start]]
+
+        def tick():
+            index = state["index"]
+            buttons[index].add_css_class("slide")
+            self._slide_buttons = [buttons[index]]
+            previous = index - direction
+            if 0 <= previous < len(buttons):
+                buttons[previous].remove_css_class("slide")
+            if index == end:
+                self._slide_timer = None
+
+                def clear():
+                    buttons[index].remove_css_class("slide")
+                    self._slide_buttons = []
+                    target.set_slide_suppressed(False)
+                    self._slide_target = None
+                    return False
+
+                self._slide_timer = GLib.timeout_add(int(200 * scale), clear)
+                return False
+            state["index"] = index + direction
+            return True
+
+        self._slide_timer = GLib.timeout_add(interval, tick)
+
+    # -- workspace updates ----------------------------------------------------
     def update_workspaces(self, *args):
+        # Sliding highlight on active-workspace change (clicks, keyboard,
+        # gestures or compositor IPC all funnel through the service signal).
+        active_ws = get_active_workspace()
+        active_id = active_ws.id if active_ws else None
+        active_change = None
+        if (
+            active_id is not None
+            and self._last_active_id is not None
+            and active_id != self._last_active_id
+        ):
+            active_change = (self._last_active_id, active_id)
+        if active_id is not None:
+            self._last_active_id = active_id
+
+        fixed_enabled = (
+            user_settings.interface.modules.options.fixed_workspaces_enabled
+        )
         bar = (
             user_settings.interface.bar
             if user_settings.interface.modules.bar_id.workspaces == 0
@@ -209,10 +349,8 @@ class Workspaces(widgets.EventBox):
         current_style = user_settings.interface.modules.options.workspaces_style
 
         current_workspace_ids = []
+        page_key = None
         if SERVICE:
-            fixed_enabled = (
-                user_settings.interface.modules.options.fixed_workspaces_enabled
-            )
             if isinstance(SERVICE, NiriService):
                 current_workspace_ids = [ws.idx for ws in SERVICE.workspaces]
             elif isinstance(SERVICE, HyprlandService):
@@ -220,13 +358,31 @@ class Workspaces(widgets.EventBox):
 
             if fixed_enabled != self._last_fixed_enabled:
                 self._last_style = None
-            self._last_workspace_ids = []
+                self._last_fixed_enabled = fixed_enabled
+
+            fixed_amount_now = int(
+                user_settings.interface.modules.options.fixed_workspaces_amount
+            )
+            active_now = get_active_workspace()
+            if fixed_enabled and fixed_amount_now > 0 and active_now:
+                active_num = (
+                    active_now.idx
+                    if isinstance(active_now, NiriWorkspace)
+                    else active_now.id
+                )
+                page_key = (active_num - 1) // fixed_amount_now
+
         if (
             current_style != self._last_style
-            or current_workspace_ids != self._last_workspace_ids
+            or page_key != self._last_page
+            or (
+                not fixed_enabled
+                and current_workspace_ids != self._last_workspace_ids
+            )
         ):
             self._last_style = current_style
             self._last_workspace_ids = current_workspace_ids
+            self._last_page = page_key
 
             fixed_enabled = (
                 user_settings.interface.modules.options.fixed_workspaces_enabled
@@ -272,21 +428,21 @@ class Workspaces(widgets.EventBox):
                             else:
                                 active_workspace_id = None
 
-                        if active_workspace_id is not None:
-                            if fixed_amount == 1:
-                                page_base_id = active_workspace_id
-                            else:
-                                page_base_id = (
-                                    (active_workspace_id - 1) // fixed_amount
-                                ) * fixed_amount + 1
-
-                            start_id = page_base_id
-                            end_id = page_base_id + fixed_amount - 1
-                            for i in range(start_id, end_id + 1):
-                                if i in all_workspaces_map:
-                                    workspaces_to_display.append(all_workspaces_map[i])
+                            if active_workspace_id is not None:
+                                if fixed_amount == 1:
+                                    page_base_id = active_workspace_id
                                 else:
-                                    workspaces_to_display.append(DummyWorkspace(i))
+                                    page_base_id = (
+                                        (active_workspace_id - 1) // fixed_amount
+                                    ) * fixed_amount + 1
+
+                                start_id = page_base_id
+                                end_id = page_base_id + fixed_amount - 1
+                                for i in range(start_id, end_id + 1):
+                                    if i in all_workspaces_map:
+                                        workspaces_to_display.append(all_workspaces_map[i])
+                                    else:
+                                        workspaces_to_display.append(DummyWorkspace(i))
                         else:
                             for i in range(1, fixed_amount + 1):
                                 if i in all_workspaces_map:
@@ -305,18 +461,19 @@ class Workspaces(widgets.EventBox):
                     self._workspace_box.append(WorkspaceButton(workspace))
             else:
                 pass
-        elif SERVICE:
-            fixed_enabled = (
-                user_settings.interface.modules.options.fixed_workspaces_enabled
-            )
-            if fixed_enabled:
-                self._last_style = None
-                self.update_workspaces()
-            else:
-                for child in self._workspace_box:
-                    if isinstance(child, WorkspaceButton):
-                        if current_style == "windows":
-                            child._update_icons()
+        elif SERVICE and current_style == "windows":
+            for child in self._workspace_box:
+                if isinstance(child, WorkspaceButton):
+                    child._update_icons()
+
+        if active_change is not None:
+            old_id, new_id = active_change
+
+            def start_slide():
+                self._slide_active(old_id, new_id)
+                return False
+
+            GLib.timeout_add(16, start_slide)
 
     def update_layout(self):
         bar = (
@@ -368,7 +525,7 @@ class Workspaces(widgets.EventBox):
 
         if active_workspace_id is not None:
             new_workspace_id = active_workspace_id + difference
-            SERVICE.switch_to_workspace(new_workspace_id)
+            switch_to_workspace_id(new_workspace_id)
 
     def widget(self):
         return self

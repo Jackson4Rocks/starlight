@@ -1,4 +1,4 @@
-@use "../colors.scss";
+@use "colors";
 @use "preview-colors.scss";
 
 .content-preview {
@@ -186,4 +186,779 @@
         font-weight: 500;
         margin-right: 2pt;
     }
+}
+
+.remix-tab {
+    min-height: 600px;
+}
+
+.remix-nav {
+    min-width: 200px;
+    padding: 12px 8px;
+    background-color: colors.$surface_container_low;
+    border-right: 1px solid colors.$outline_variant;
+}
+
+.remix-nav-btn {
+    padding: 10px 12px;
+    border-radius: 12px;
+    transition: background-color 150ms, color 150ms;
+    &.active {
+        background-color: colors.$primary_container;
+        color: colors.$on_primary_container;
+        .remix-nav-icon,
+        .remix-nav-label {
+            color: colors.$on_primary_container;
+        }
+    }
+    &:hover:not(.active) {
+        background-color: colors.$surface_container_high;
+    }
+    .remix-nav-icon {
+        font-size: 14pt;
+        color: colors.$on_surface_variant;
+    }
+    .remix-nav-label {
+        font-size: 10pt;
+        font-weight: 500;
+        color: colors.$on_surface_variant;
+    }
+}
+
+.remix-separator {
+    min-width: 1px;
+    background-color: colors.$outline_variant;
+}
+
+.remix-overview {
+    padding: 8px 0;
+}
+
+.overview-item {
+    padding: 8px 12px;
+    background-color: colors.$surface_container_low;
+    border-radius: 12px;
+    border: 1px solid colors.$outline_variant;
+    .overview-label {
+        font-weight: 500;
+        color: colors.$on_surface_variant;
+    }
+    .overview-value {
+        font-family: monospace;
+        color: colors.$on_surface;
+    }
+}
+
+.preset-card {
+    min-height: 100px;
+    padding: 16px;
+    border-radius: 16px;
+    transition: all 200ms;
+    border: 2px solid transparent;
+    &:hover {
+        background-color: colors.$surface_container_high;
+        border-color: colors.$primary;
+    }
+    .preset-name {
+        font-size: 12pt;
+        font-weight: 600;
+        color: colors.$on_surface;
+    }
+    .preset-desc {
+        font-size: 8pt;
+        color: colors.$on_surface_variant;
+    }
+}
+
+.clock-style-card {
+    min-height: 160px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 2px solid colors.$outline_variant;
+    transition: all 200ms;
+    background-color: colors.$surface_container_low;
+    &:hover {
+        border-color: colors.$primary;
+        background-color: colors.$surface_container;
+    }
+    &.selected {
+        border-color: colors.$primary;
+        background-color: colors.$primary_container;
+        .clock-style-name,
+        .clock-style-desc {
+            color: colors.$on_primary_container;
+        }
+    }
+    .clock-style-preview {
+        border-radius: 12px;
+        background: linear-gradient(135deg, colors.$surface_container, colors.$surface_container_high);
+        border: 1px solid colors.$outline_variant;
+    }
+    .clock-style-name {
+        font-size: 11pt;
+        font-weight: 600;
+        color: colors.$on_surface;
+    }
+    .clock-style-desc {
+        font-size: 8pt;
+        color: colors.$on_surface_variant;
+    }
+}
+
+.preview-title {
+    font-size: 11pt;
+    font-weight: 600;
+    color: colors.$on_surface;
+    margin-bottom: 4px;
+}
+
+.lockscreen-preview {
+    padding: 16px;
+    background-color: colors.$surface_container_low;
+    border-radius: 16px;
+    border: 1px solid colors.$outline_variant;
+}
+
+.lockscreen-preview-inner {
+    border-radius: 12px;
+    background-color: colors.$surface_container_lowest;
+    border: 1px solid colors.$outline_variant;
+}
+
+.preview-placeholder {
+    color: colors.$on_surface_variant;
+    font-size: 10pt;
+}
+
+.lockscreen-clock {
+    font-family: "Google Sans", "Roboto", "Inter", sans-serif;
+    color: colors.$on_surface;
+}
+
+.pixel-double-time {
+    font-size: 120px;
+    font-weight: 200;
+    letter-spacing: -4px;
+    line-height: 1;
+    margin-bottom: -20px;
+}
+
+.pixel-double-date {
+    font-size: 20px;
+    font-weight: 400;
+    color: colors.$on_surface_variant;
+    letter-spacing: 0.5px;
+}
+
+.pixel-minimal-time {
+    font-size: 80px;
+    font-weight: 300;
+    letter-spacing: -2px;
+    line-height: 1;
+    margin-bottom: 4px;
+}
+
+.pixel-minimal-date {
+    font-size: 16px;
+    font-weight: 400;
+    color: colors.$on_surface_variant;
+}
+
+.split-hours {
+    font-size: 100px;
+    font-weight: 100;
+    letter-spacing: -3px;
+}
+
+.split-separator {
+    font-size: 100px;
+    font-weight: 100;
+    color: colors.$primary;
+    margin: 0 -10px;
+}
+
+.split-minutes {
+    font-size: 100px;
+    font-weight: 100;
+    letter-spacing: -3px;
+}
+
+.split-date {
+    font-size: 18px;
+    font-weight: 400;
+    color: colors.$on_surface_variant;
+    margin-top: 8px;
+}
+
+.analog-canvas {
+    border-radius: 50%;
+    background-color: colors.$surface_container_low;
+}
+
+.analog-date {
+    font-size: 18px;
+    font-weight: 400;
+    color: colors.$on_surface_variant;
+    margin-top: 16px;
+}
+
+.lumen-canvas {
+    border-radius: 50%;
+    background-color: transparent;
+}
+
+.lumen-time {
+    font-size: 48px;
+    font-weight: 300;
+    letter-spacing: -1px;
+    margin-top: -120px;
+    margin-bottom: 4px;
+}
+
+.lumen-date {
+    font-size: 16px;
+    font-weight: 400;
+    color: colors.$on_surface_variant;
+}
+
+.typographic-time {
+    font-size: 96px;
+    font-weight: 700;
+    letter-spacing: -3px;
+    line-height: 1;
+    margin-bottom: 8px;
+}
+
+.typographic-date {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: colors.$on_surface_variant;
+}
+
+.minimalist-time {
+    font-size: 64px;
+    font-weight: 300;
+    letter-spacing: -1px;
+    color: colors.$on_surface_variant;
+    margin-bottom: 4px;
+}
+
+.minimalist-date {
+    font-size: 14px;
+    font-weight: 400;
+    color: colors.$outline;
+}
+
+.info-time {
+    font-size: 96px;
+    font-weight: 200;
+    letter-spacing: -4px;
+    line-height: 1;
+    margin-bottom: 4px;
+}
+
+.info-date {
+    font-size: 18px;
+    font-weight: 400;
+    color: colors.$on_surface_variant;
+    margin-bottom: 16px;
+}
+
+.info-weather {
+    font-size: 16px;
+    font-weight: 400;
+    color: colors.$on_surface_variant;
+    margin-bottom: 4px;
+}
+
+.info-battery {
+    font-size: 14px;
+    font-weight: 400;
+    color: colors.$outline;
+}
+
+.custom-clock {
+    min-width: 300px;
+}
+
+.lockscreen-preview-bg {
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(20px);
+}
+
+.lockscreen-preview-clock {
+    padding: 40px;
+    background-color: rgba(0, 0, 0, 0.3);
+    border-radius: 24px;
+    backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.desktop-widget {
+    background-color: colors.$surface_container;
+    border-radius: 16px;
+    padding: 16px;
+    border: 1px solid colors.$outline_variant;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.desktop-widget.widget-edit-mode {
+    border: 2px dashed colors.$primary;
+    box-shadow: 0 0 0 2px colors.$primary, 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.clock-widget {
+    min-width: 180px;
+}
+
+.clock-time {
+    font-family: "Google Sans", "Roboto", "Inter", sans-serif;
+    font-size: 48px;
+    font-weight: 200;
+    letter-spacing: -2px;
+    color: colors.$on_surface;
+}
+
+.clock-date {
+    font-size: 14px;
+    font-weight: 400;
+    color: colors.$on_surface_variant;
+    margin-top: 4px;
+}
+
+.clock-digital .clock-time { font-size: 48px; }
+.clock-minimal .clock-time { font-size: 36px; font-weight: 300; }
+.clock-minimal .clock-date { font-size: 12px; }
+.clock-seconds .clock-time { font-size: 42px; font-variant-numeric: tabular-nums; }
+
+.clock-small .clock-time { font-size: 32px; }
+.clock-medium .clock-time { font-size: 48px; }
+.clock-large .clock-time { font-size: 64px; }
+
+.countdown-widget {
+    min-width: 180px;
+}
+
+.countdown-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: colors.$on_surface_variant;
+    margin-bottom: 8px;
+}
+
+.countdown-time {
+    font-family: "Google Sans", "Roboto", "Inter", sans-serif;
+    font-size: 32px;
+    font-weight: 300;
+    color: colors.$primary;
+    letter-spacing: -1px;
+}
+
+.music-widget {
+    min-width: 240px;
+}
+
+.music-art {
+    border-radius: 12px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.music-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: colors.$on_surface;
+    margin-bottom: 4px;
+}
+
+.music-artist {
+    font-size: 13px;
+    color: colors.$on_surface_variant;
+    margin-bottom: 12px;
+}
+
+.music-progress {
+    margin: 8px 16px;
+}
+
+.music-controls {
+    margin-top: 12px;
+}
+
+.music-control-btn {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 50%;
+    background-color: colors.$surface_container_high;
+    color: colors.$on_surface;
+    transition: background-color 150ms;
+}
+
+.music-control-btn:hover {
+    background-color: colors.$primary;
+    color: colors.$on_primary;
+}
+
+.music-control-btn.play-pause {
+    min-width: 48px;
+    min-height: 48px;
+    background-color: colors.$primary;
+    color: colors.$on_primary;
+}
+
+.visualizer-widget {
+    min-width: 280px;
+}
+
+.visualizer-canvas {
+    border-radius: 8px;
+    background-color: colors.$surface_container_low;
+}
+
+.calendar-widget {
+    min-width: 220px;
+}
+
+.calendar-month {
+    font-size: 16px;
+    font-weight: 600;
+    color: colors.$on_surface;
+    margin-bottom: 12px;
+}
+
+.calendar-grid {
+    margin: 0px;
+}
+
+.calendar-day-header {
+    font-size: 11px;
+    font-weight: 500;
+    color: colors.$on_surface_variant;
+    padding: 4px 0;
+}
+
+.calendar-day {
+    font-size: 12px;
+    color: colors.$on_surface;
+    padding: 4px;
+    border-radius: 8px;
+    transition: background-color 150ms;
+}
+
+.calendar-day:hover {
+    background-color: colors.$surface_container_high;
+}
+
+.calendar-day.today {
+    background-color: colors.$primary;
+    color: colors.$on_primary;
+    font-weight: 600;
+}
+
+.weather-widget {
+    min-width: 180px;
+}
+
+.weather-icon {
+    margin-bottom: 8px;
+}
+
+.weather-temp {
+    font-size: 48px;
+    font-weight: 300;
+    color: colors.$on_surface;
+    margin-bottom: 4px;
+}
+
+.weather-desc {
+    font-size: 14px;
+    color: colors.$on_surface_variant;
+    margin-bottom: 8px;
+}
+
+.weather-details {
+    font-size: 11px;
+    color: colors.$outline;
+}
+
+.system-widget {
+    min-width: 180px;
+}
+
+.system-cpu, .system-ram, .system-disk, .system-net {
+    font-family: monospace;
+    font-size: 13px;
+    color: colors.$on_surface;
+    margin: 4px 0;
+}
+
+.widget-preview-card {
+    min-height: 120px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 2px solid colors.$outline_variant;
+    transition: all 200ms;
+    background-color: colors.$surface_container_low;
+    &:hover {
+        border-color: colors.$primary;
+        background-color: colors.$surface_container;
+    }
+    .widget-preview-icon {
+        font-size: 32px;
+        margin-bottom: 8px;
+    }
+    .widget-preview-name {
+        font-size: 11pt;
+        font-weight: 600;
+        color: colors.$on_surface;
+    }
+    .widget-preview-category {
+        font-size: 8pt;
+        color: colors.$on_surface_variant;
+    }
+}
+
+.timer-widget {
+    min-width: 280px;
+    padding: 20px;
+}
+
+.timer-time {
+    font-family: "Google Sans", "Roboto", "Inter", sans-serif;
+    font-size: 64px;
+    font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    color: colors.$on_surface;
+    margin-bottom: 8px;
+}
+
+.timer-progress {
+    margin: 8px 0;
+}
+
+.stopwatch-widget {
+    min-width: 280px;
+    padding: 20px;
+}
+
+.stopwatch-time {
+    font-family: "Google Sans", "Roboto", "Inter", sans-serif;
+    font-size: 64px;
+    font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    color: colors.$on_surface;
+    margin-bottom: 16px;
+}
+
+.stopwatch-laps {
+}
+
+.stopwatch-lap {
+    font-family: monospace;
+    font-size: 13px;
+    color: colors.$on_surface_variant;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background-color: colors.$surface_container_low;
+}
+
+.pomodoro-widget {
+    min-width: 280px;
+    padding: 20px;
+}
+
+.pomodoro-state {
+    font-size: 16px;
+    font-weight: 500;
+    color: colors.$primary;
+    margin-bottom: 8px;
+}
+
+.pomodoro-time {
+    font-family: "Google Sans", "Roboto", "Inter", sans-serif;
+    font-size: 72px;
+    font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    color: colors.$on_surface;
+    margin-bottom: 8px;
+}
+
+.pomodoro-progress {
+    margin: 8px 0;
+}
+
+.pomodoro-sessions {
+    font-size: 13px;
+    color: colors.$on_surface_variant;
+    margin-bottom: 16px;
+}
+
+.pomodoro-settings {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid colors.$outline_variant;
+}
+
+.pomodoro-settings spinbutton {
+    min-width: 60px;
+}
+
+.widget-gallery-category {
+    font-size: 11pt;
+    font-weight: 600;
+    color: colors.$on_surface;
+}
+
+.transition-card {
+    min-height: 120px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 2px solid colors.$outline_variant;
+    transition: all 200ms;
+    background-color: colors.$surface_container_low;
+    &:hover {
+        border-color: colors.$primary;
+        background-color: colors.$surface_container;
+    }
+    &.selected {
+        border-color: colors.$primary;
+        background-color: colors.$primary_container;
+        .transition-name,
+        .transition-desc {
+            color: colors.$on_primary_container;
+        }
+    }
+    .transition-preview {
+        border-radius: 12px;
+        background: linear-gradient(135deg, colors.$surface_container, colors.$surface_container_high);
+        border: 1px solid colors.$outline_variant;
+    }
+    .transition-name {
+        font-size: 11pt;
+        font-weight: 600;
+        color: colors.$on_surface;
+    }
+    .transition-desc {
+        font-size: 8pt;
+        color: colors.$on_surface_variant;
+    }
+}
+
+.active-widget-row {
+    padding: 12px;
+    background-color: colors.$surface_container_low;
+    border-radius: 12px;
+    border: 1px solid colors.$outline_variant;
+}
+
+.quick-slider-title {
+    font-size: 11pt;
+    font-weight: 600;
+    color: colors.$on_surface;
+}
+
+.timer-section, .stopwatch-section, .pomodoro-section {
+    padding: 8px 0;
+}
+
+.timer-time, .stopwatch-time, .pomodoro-time {
+    font-family: "Google Sans", "Roboto", "Inter", sans-serif;
+    font-size: 48px;
+    font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    color: colors.$on_surface;
+    margin-bottom: 8px;
+}
+
+.stopwatch-time {
+    font-size: 42px;
+}
+
+.pomodoro-state {
+    font-size: 14px;
+    font-weight: 500;
+    color: colors.$primary;
+    margin-bottom: 8px;
+}
+
+.pomodoro-progress, .timer-progress {
+    margin: 8px 0;
+}
+
+.pomodoro-sessions {
+    font-size: 12px;
+    color: colors.$on_surface_variant;
+    margin-bottom: 16px;
+}
+
+.stopwatch-laps {
+}
+
+.stopwatch-lap {
+    font-family: monospace;
+    font-size: 12px;
+    color: colors.$on_surface_variant;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background-color: colors.$surface_container_low;
+}
+
+/* Pixel-inspired lock clocks (five presets) */
+.pixel-digital-time {
+    font-size: 110px;
+    font-weight: 200;
+    letter-spacing: -4px;
+    line-height: 1.05;
+}
+
+.pixel-digital-date {
+    font-size: 17px;
+    color: colors.$on_surface_variant;
+}
+
+.minimal-digital-time {
+    font-size: 84px;
+    font-weight: 300;
+    letter-spacing: -2px;
+    line-height: 1;
+}
+
+.minimal-digital-date {
+    font-size: 15px;
+    color: colors.$on_surface_variant;
+}
+
+.hybrid-digital-time {
+    font-size: 40px;
+    font-weight: 300;
+    letter-spacing: -1px;
+}
+
+.hybrid-date {
+    font-size: 15px;
+    color: colors.$on_surface_variant;
+}
+
+.expressive_analog-canvas,
+.minimal_analog-canvas,
+.hybrid-canvas {
+    border-radius: 50%;
+    background-color: transparent;
+}
+
+.expressive_analog-date,
+.minimal_analog-date {
+    font-size: 15px;
+    color: colors.$on_surface_variant;
+}
+
+.lockscreen-date-pill {
+    background-color: rgba(colors.$primary, 0.18);
+    color: colors.$on_surface;
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 13px;
+    font-weight: 600;
 }

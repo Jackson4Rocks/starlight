@@ -120,8 +120,11 @@ class SystemInfoTray:
         self.button = widgets.Button(
             child=button_content,
             css_classes=["system-info-tray-container"],
-            on_click=lambda x: window_manager.toggle_window("QuickCenter"),
+            on_click=lambda x: self._open_control_center(),
         )
+
+        # (The notification bell lives with the bar clock/date pill —
+        # see modules.bar.widgets.clock — not in this tray cluster.)
 
         self.wifi = widgets.Label(label=None, css_classes=["icon"])
         self.bluetooth = widgets.Label(label=None, css_classes=["icon"])
@@ -160,18 +163,23 @@ class SystemInfoTray:
 
         self.update_layout()
 
+    def _open_control_center(self):
+        from modules.shell_manager import toggle_exclusive
+
+        toggle_exclusive("QuickCenter")
+
     def _toggle_audio_mute(self, widget=None):
         self.audio_service.speaker.is_muted = not self.audio_service.speaker.is_muted
 
     def _on_audio_scroll_up(self, widget):
         current_volume = self.audio_service.speaker.volume
-        new_volume = current_volume - 5
+        new_volume = current_volume + 5
         new_volume = max(0, min(100, new_volume))
         self.audio_service.speaker.volume = new_volume
 
     def _on_audio_scroll_down(self, widget):
         current_volume = self.audio_service.speaker.volume
-        new_volume = current_volume + 5
+        new_volume = current_volume - 5
         new_volume = max(0, min(100, new_volume))
         self.audio_service.speaker.volume = new_volume
 

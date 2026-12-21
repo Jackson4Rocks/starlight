@@ -1,8 +1,8 @@
 <div align="center">
 
-![Exo](https://github.com/user-attachments/assets/ca159dea-aa7c-4d52-bc65-9129a8c1becf)
+![Starlight](branding/starlight-banner.jpeg)
 
-**A Material 3 inspired desktop shell for Niri and Hyprland**
+**A Material 3 Expressive desktop shell for Niri and Hyprland**
 
 *Built with Ignis for the modern Wayland experience*
 
@@ -10,7 +10,7 @@
 ![Stars](https://img.shields.io/github/stars/debuggyo/Exo)
 ![Last Commit](https://img.shields.io/github/last-commit/debuggyo/Exo)
 
-**[Join the Exo Discord](https://discord.gg/XjyxD3y5a5)** for support and to showcase your Exo setup!
+**[Join the Starlight Discord](https://discord.gg/XjyxD3y5a5)** for support and to showcase your Starlight setup!
 
 </div>
 
@@ -18,17 +18,22 @@
 
 ## ✨ Overview
 
-Exo is a sleek, modern desktop shell that brings Material 3 design principles to your Wayland compositor. Designed specifically for Niri and Hyprland, Exo provides a beautiful and functional interface built with the powerful Ignis framework.
+**Starlight** is a sleek, modern desktop shell that brings **Material 3 Expressive (M3E)** design to your Wayland compositor. Designed specifically for Niri and Hyprland, Starlight provides a beautiful and functional interface built on the original Python-based **Ignis** framework (Ignis + Ignis GVC). This project is a heavily modified derivative of the original Exo Ignis implementation — it does **not** use AGS, Astal, Gnim, or GTK4.
 
 ### Key Features
 
-- 🎨 **Material 3 Design** - Modern, adaptive UI with smooth animations and transitions
+- 🎨 **Material 3 Expressive** - Expressive typography, tonal surfaces, elevation, and consistent design tokens across Bar, Launcher, Settings, Quick Center, Notifications, OSD, and Power Menu
 - 🌊 **Wayland Native** - Built for the future of Linux desktop environments
-- ⚙️ **Highly Customizable** - Dual bar layouts, moveable and toggleable modules
-- 🎨 **Dynamic Theming** - Automatic color scheme generation with Matugen
+- ⚙️ **Highly Customizable** - Dual bar layouts, per-monitor bars, moveable/toggleable modules, vertical/floating layouts
+- 🎨 **Dynamic Theming** - Automatic Material You color generation with Matugen
 - 🔒 **Lock Screen Theming** - Automatically themes Hyprlock (if installed)
 - 📦 **Modular Design** - Enable or disable components as needed
-- 🎥 **Screen Recording** - Built-in screen recording capabilities
+- 🎥 **Screen Recording** - Full-screen, region, and portal/window recording with indicator and notifications
+- 📋 **Clipboard & Media** - MPRIS media controls and clipboard integration
+- 🪟 **Overview** - Functional workspace/window overview on both Niri and Hyprland
+- 🧩 **Native Compositor Configs** - Niri in KDL; Hyprland in native Lua (0.55+)
+- 📊 **System Monitor** - Live CPU, RAM, GPU, and Disk resource cards in Settings → About → System tab (reads `/proc`, `/sys`, `nvidia-smi`; no `psutil`, no fake readings)
+- 🙏 **Credits Section** - Contributor rows with profile pictures and GitHub profile links in Settings → About
 
 ---
 
@@ -73,9 +78,10 @@ https://github.com/user-attachments/assets/78e35d82-5fe9-4986-b545-80fc59bc4784
 
 ### Optional
 
-- **Lock Screen**: [Hyprlock](https://github.com/hyprwm/hyprlock) - Automatically themed by Exo
+- **Lock Screen**: [Hyprlock](https://github.com/hyprwm/hyprlock) - Automatically themed by Starlight
 - **Screen Recording**: `gpu-screen-recorder`
 - **Region Selection**: `slurp` (for region recording)
+- **GPU Monitoring**: `nvidia-smi` (for live GPU stats in System Monitor)
 
 ### Dependency Notes
 
@@ -91,7 +97,7 @@ https://github.com/user-attachments/assets/78e35d82-5fe9-4986-b545-80fc59bc4784
 
 The installer script automatically handles cloning, dependency installation, and configuration for Arch-based, Fedora-based, and Ubuntu-based distributions.
 
-Exo works best on **Arch** and many dependencies are known to have troubles installing on other distros, use at your own risk.
+Starlight works best on **Arch** and many dependencies are known to have troubles installing on other distros, use at your own risk.
 
 ```bash
 # Install prerequisites
@@ -100,15 +106,24 @@ sudo dnf install curl git python3  # For Fedora
 sudo pacman -S curl git python3    # For Arch
 
 # Download and run installer
-curl -sSL https://raw.githubusercontent.com/debuggyo/Exo/main/exoinstall.py -o exoinstall.py && python3 exoinstall.py
+curl -sSL https://raw.githubusercontent.com/debuggyo/Exo/main/starlightinstall.py -o starlightinstall.py && python3 starlightinstall.py
 ```
 
-The installer will:
-- Install all required dependencies for your distribution
-- Clone Exo and set up configuration files
+The installer provides a menu with:
+1. Fresh installation
+2. Update
+3. Repair (restore missing Starlight-owned files/configs)
+4. Dry run (preview all changes)
+5. Uninstall
+6. Quit
+
+It will:
+- Install all required dependencies for your distribution (pacman/dnf/apt, with AUR helper only for AUR packages and never as root)
+- Clone Starlight and set up configuration files
 - Configure Matugen templates
 - Set up GTK theme
-- Add a basic Niri/Hyprland config set up to run Exo
+- Install the **Niri** (`config.kdl`) or **Hyprland** (native Lua `hyprland.lua` + modules) configuration
+- Back up existing configs before modifying them and preserve user preferences
 
 ---
 
@@ -116,23 +131,25 @@ The installer will:
 
 ### Updating
 
-Run the installer script again to update Exo:
+Run the installer script again to update Starlight:
 
 ```bash
 # If installed as system command
-exoupdate
+starlight-update
 
 # Otherwise
-python3 exoinstall.py
+python3 starlightinstall.py
 ```
 
 ### Uninstalling
 
-Select "Uninstall Exo" from the script's main menu. The uninstaller will:
-- Remove `~/.config/ignis` and `~/.config/matugen` folders
-- Remove the `exoupdate` command from `/usr/local/bin/`
-- Remove Niri/Hyprland config files copied by the installer
-- Remove the default wallpaper from `~/Pictures/Wallpapers`
+Select "Uninstall Starlight" (option 5) from the script's main menu. The uninstaller will:
+- Remove Starlight-owned files from `~/.config/ignis` and `~/.config/matugen` (user-added files are preserved)
+- Remove the Hyprland Lua entry/modules and Niri config copied by the installer
+- Remove the `starlight-update` command from `/usr/local/bin/`
+- Ask before removing the default wallpaper from `~/Pictures/Wallpapers`
+
+The installer also provides **Repair** (option 3) to restore missing Starlight-owned files, and **Dry Run** (option 4) to preview changes.
 
 **Note:** The uninstaller will NOT remove installed dependencies or `.bak` backup files.
 
@@ -210,69 +227,93 @@ spawn-at-startup "ignis" "init"
 spawn-at-startup "swww-daemon"
 ```
 
-**For Hyprland** (`~/.config/hypr/hyprland.conf`):
+**For Hyprland** (`~/.config/hypr/`): Starlight uses a native Lua configuration. Install the `stardefaults/hyprland/` directory (with `hyprland.lua` as the entry) to `~/.config/hypr/`. Hyprland 0.55+ loads `hyprland.lua` automatically. The equivalent autostart entries are:
 ```conf
 exec-once = ignis init
 exec-once = swww-daemon
 ```
+These are included in `autostart.lua` (or the legacy `exec-once` lines when using the HCL fallback).
 
 ---
 
 ## ⌨️ Keybindings
 
-Configure these keybindings in your compositor to control Exo's windows and features.
+Starlight defines its shortcuts in the compositor configuration (`stardefaults/niri/config.kdl` and `stardefaults/hyprland/`). The priority-1 shortcuts are:
+
+| Shortcut | Action |
+|----------|--------|
+| Super + D | Application launcher |
+| Super + I | Starlight Settings |
+| Super + A | Quick Center |
+| Super + Escape | Power menu |
+| Super + O | Desktop overview |
+| Super + Shift + S | Region screenshot (Niri screenshot picker / grim+slurp on Hyprland) |
+| Super + Shift + Alt + R | Start/stop screen recording |
+| Super + Alt + R | Window/portal recording where supported |
+| Super + L | Lock screen |
+| Super + T | Terminal |
+| Super + E | File manager |
+| Super + Q | Close active window |
+| Super + F | Fullscreen |
+| Super + V | Toggle floating |
+| Super + Tab | Previous workspace |
+
+All other original Exo preset bindings (workspace navigation, window movement/focus, monitor navigation, media keys, brightness keys) are preserved in both compositor configs. Conflicts resolve in favor of the shortcuts above.
+
+### Commands
 
 | Function | Command |
 |----------|---------|
-| Opens App Launcher | `ignis open-window Launcher` |
-| Opens Settings Window | `ignis open-window Settings` |
-| Opens Power Menu | `ignis open-window PowerMenu` |
+| Toggle App Launcher | `ignis toggle-window Launcher` |
+| Toggle Settings Window | `ignis toggle-window Settings` |
+| Toggle Power Menu | `ignis toggle-window PowerMenu` |
+| Toggle Quick Center | `ignis toggle-window QuickCenter` |
 | Record the screen | `ignis run-command recorder-record-screen` |
-| Record a selected region | `ignis run-command recorder-record-region` |
-| Record a window *(Niri only)* | `ignis run-command recorder-record-portal` |
+| Record a window/portal | `ignis run-command recorder-record-portal` |
+| Set wallpaper | `ignis run-command set-wallpaper /path/to/image` |
 
-### Example Niri Keybindings
+### Example Niri Keybindings (priority-1 subset)
 
 ```kdl
 binds {
-    // App Launcher
-    Mod { spawn "ignis" "open-window" "Launcher"; }
-    
-    // Settings Window
-    Mod+Comma { spawn "ignis" "open-window" "Settings"; }
-    
-    // Power Menu
-    Mod+Escape { spawn "ignis" "open-window" "PowerMenu"; }
-    
-    // Screen Recording
-    Mod+Shift+R { spawn "ignis" "run-command" "recorder-record-screen"; }
-    Mod+Shift+S { spawn "ignis" "run-command" "recorder-record-region"; }
-    Mod+Shift+W { spawn "ignis" "run-command" "recorder-record-portal"; }
-    
-    // Lock Screen (if Hyprlock is installed)
-    Super+L { spawn "hyprlock"; }
+    Mod+D { spawn "ignis" "toggle-window" "Launcher"; }
+    Mod+I { spawn "ignis" "toggle-window" "Settings"; }
+    Mod+A { spawn "ignis" "toggle-window" "QuickCenter"; }
+    Mod+Escape { spawn "ignis" "toggle-window" "PowerMenu"; }
+    Mod+O repeat=false { toggle-overview; }
+    Mod+Shift+S { screenshot show-pointer=false; }
+    Mod+Shift+Alt+R { spawn "ignis" "run-command" "recorder-record-screen"; }
+    Mod+Alt+R { spawn "ignis" "run-command" "recorder-record-portal"; }
+    Mod+L { spawn "hyprlock"; }
+    Mod+T { spawn "kitty"; }
+    Mod+E { spawn "nautilus"; }
+    Mod+Q repeat=false { close-window; }
+    Mod+F { fullscreen-window; }
+    Mod+V { toggle-window-floating; }
+    Mod+Tab { focus-workspace-previous; }
 }
 ```
 
-### Example Hyprland Keybindings
+### Example Hyprland Keybindings (priority-1 subset)
 
-```conf
-# App Launcher
-bind = SUPER, SUPER_L, exec, ignis open-window Launcher
-
-# Settings Window
-bind = SUPER, Comma, exec, ignis open-window Settings
-
-# Power Menu
-bind = SUPER, Escape, exec, ignis open-window PowerMenu
-
-# Screen Recording
-bind = SUPER SHIFT, R, exec, ignis run-command recorder-record-screen
-bind = SUPER SHIFT, S, exec, ignis run-command recorder-record-region
-
-# Lock Screen (if Hyprlock is installed)
-bind = SUPER, L, exec, hyprlock
+Lua keybinds live in `stardefaults/hyprland/keybinds.lua`. Equivalent commands:
+```lua
+-- SUPER+D / I / A / Escape / O / L / T / E / Q / F / V / Tab are bound in keybinds.lua
+hl.bind("SUPER + D", hl.dsp.exec_cmd("ignis toggle-window Launcher"))
+hl.bind("SUPER + I", hl.dsp.exec_cmd("ignis toggle-window Settings"))
+hl.bind("SUPER + A", hl.dsp.exec_cmd("ignis toggle-window QuickCenter"))
+hl.bind("SUPER + Escape", hl.dsp.exec_cmd("ignis toggle-window PowerMenu"))
+hl.bind("SUPER + O", function() hl.dispatch("toggleoverview") end)
+hl.bind("SUPER + Shift + Alt + R", hl.dsp.exec_cmd("ignis run-command recorder-record-screen"))
+hl.bind("SUPER + Alt + R", hl.dsp.exec_cmd("ignis run-command recorder-record-portal"))
+hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind("SUPER + Q", hl.dsp.window.close())
+hl.bind("SUPER + F", hl.dsp.window.fullscreen())
+hl.bind("SUPER + V", hl.dsp.window.float())
+hl.bind("SUPER + Tab", function() hl.dispatch("workspace prev") end)
 ```
+
+> Note: On Hyprland, region screenshot uses `grim` + `slurp` (see `keybinds.lua`); Niri uses its built-in screenshot picker.
 
 ---
 
@@ -280,7 +321,7 @@ bind = SUPER, L, exec, hyprlock
 
 ### Settings Window
 
-Exo is configured entirely through its built-in **Settings Window**. All customization options are available through this graphical interface - there are no manual configuration files to edit.
+Starlight is configured entirely through its built-in **Settings Window**. All customization options are available through this graphical interface - there are no manual configuration files to edit.
 
 Access the settings window using your configured keybinding or through the system menu.
 
@@ -303,9 +344,21 @@ Access the settings window using your configured keybinding or through the syste
 - **Audio**: Audio device selection and volume controls
 - **Display**: Brightness settings and display configuration
 
+#### System Monitor (About tab)
+- **Live Resource Cards**: Real-time CPU, RAM, GPU, and Disk usage with progress bars
+- **CPU**: Usage percent + model name (reads `/proc/stat` and `/proc/cpuinfo`)
+- **RAM**: Usage percent + used/total GiB (reads `/proc/meminfo`)
+- **GPU**: Usage percent + model + VRAM used/total (reads `nvidia-smi` or `/sys/class/drm`)
+- **Disk**: Usage percent + used/total GiB (reads `shutil.disk_usage`)
+- **Update Interval**: Cards refresh every 2 seconds on the GTK main loop (non-blocking)
+
+#### Credits (About tab)
+- **Contributor Rows**: Project Maintainer and Special Thanks with profile pictures
+- **GitHub Buttons**: Open contributor GitHub profiles directly from the settings window
+
 ### Automatic Theming
 
-When you change your wallpaper through the settings window, Exo automatically:
+When you change your wallpaper through the settings window, Starlight automatically:
 - Generates a Material You color scheme using Matugen
 - Updates the shell theme to match your wallpaper
 - Updates GTK applications with the new theme
@@ -334,7 +387,7 @@ This ensures window corners match the screen/bar corners. These can be adjusted 
 
 ### Common Issues
 
-**Exo doesn't start / Black screen:**
+**Starlight doesn't start / Black screen:**
 - Ensure Ignis (git/dev version) is properly installed: `ignis --version`
 - Check that your compositor is running
 - Verify all essential dependencies are installed
@@ -358,9 +411,14 @@ This ensures window corners match the screen/bar corners. These can be adjusted 
 - Set theme if needed: `gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3"`
 - Add `@import 'colors.css'` to the top of `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css`
 
+**System Monitor cards show "Unavailable":**
+- CPU/RAM/Disk: Ensure `/proc/stat`, `/proc/meminfo`, and `/` are readable (standard on Linux)
+- GPU: Install `nvidia-smi` for NVIDIA cards, or ensure `/sys/class/drm/card*/device/gpu_busy_percent` exists for integrated GPUs
+- Cards auto-update every 2 seconds; values appear shortly after opening the About tab
+
 ### Getting Help
 
-- 💬 **[Join the Exo Discord](https://discord.gg/XjyxD3y5a5)** for support and community help
+- 💬 **[Join the Starlight Discord](https://discord.gg/XjyxD3y5a5)** for support and community help
 - 📝 Check the [Issues](https://github.com/debuggyo/Exo/issues) page for known problems
 - 🐛 Report bugs with detailed logs and system information
 
@@ -368,12 +426,19 @@ This ensures window corners match the screen/bar corners. These can be adjusted 
 
 ## 🙏 Credits
 
-- [Ignis](https://github.com/ignis-sh/ignis) - The powerful framework that makes Exo possible
+- [Ignis](https://github.com/ignis-sh/ignis) - The powerful framework that makes Starlight possible
+- Original [Exo](https://github.com/debuggyo/Exo) project - The foundation this build is derived from
 - [linkfrg's dotfiles](https://github.com/linkfrg/dotfiles) - Inspiration and guidance
 - [Material 3 Guidelines](https://m3.material.io/) - Design principles and specifications
 - [Illogical Impulse](https://github.com/end-4/dots-hyprland) - Design inspiration
 - [Niri](https://github.com/YaLTeR/niri) - Beautiful scrollable tiling compositor
 - [Hyprland](https://github.com/hyprwm/Hyprland) - Dynamic tiling compositor
+
+### Starlight Contributors
+
+- **Leon Sony (Jackson4Rocks)** - Project Maintainer
+- **debuggyo** - Special Thanks — Exo Shell foundation
+
 ---
 
 <div align="center">

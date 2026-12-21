@@ -139,7 +139,7 @@ class AppItem(widgets.Button):
 
     def launch(self) -> None:
         self._application.launch(terminal_format="kitty %command%")
-        self.get_parent().get_parent().get_parent().get_parent().get_parent().get_parent().get_parent().get_parent().close_launcher()
+        self._launcher.close_launcher()
 
 
 class PinnedAppItem(widgets.Button):
@@ -208,7 +208,7 @@ class PinnedAppItem(widgets.Button):
 
     def launch(self) -> None:
         self._application.launch(terminal_format="kitty %command%")
-        self.get_parent().get_parent().get_parent().get_parent().get_parent().get_parent().close_launcher()
+        self._launcher.close_launcher()
 
 
 class Launcher(widgets.Window):
@@ -409,13 +409,17 @@ class Launcher(widgets.Window):
 
         if not pinned_apps:
             self._pinned_apps_container.set_halign("center")
-            self._pinned_apps_container.attach(self._pin_icon, 0, 0, 1, 1)
-            self._pinned_apps_container.attach(self._pin_hint_label, 0, 1, 1, 1)
+            if self._pin_icon.get_parent() is not self._pinned_apps_container:
+                self._pinned_apps_container.attach(self._pin_icon, 0, 0, 1, 1)
+            if self._pin_hint_label.get_parent() is not self._pinned_apps_container:
+                self._pinned_apps_container.attach(self._pin_hint_label, 0, 1, 1, 1)
             self._pinned_apps_container.visible = True
         else:
             self._pinned_apps_container.set_halign("start")
-            self._pinned_apps_container.remove(self._pin_icon)
-            self._pinned_apps_container.remove(self._pin_hint_label)
+            if self._pin_icon.get_parent() is self._pinned_apps_container:
+                self._pinned_apps_container.remove(self._pin_icon)
+            if self._pin_hint_label.get_parent() is self._pinned_apps_container:
+                self._pinned_apps_container.remove(self._pin_hint_label)
             self._pinned_apps_container.visible = True
             for i, app in enumerate(pinned_apps):
                 item = PinnedAppItem(app, self)
@@ -473,9 +477,9 @@ class Launcher(widgets.Window):
             self.__populate_apps(remaining_apps, featured_app)
         else:
             self._pinned_revealer.set_reveal_child(True)
-            self._scroll_revealer.set_reveal_child(False)
-            # Revert to the default state by populating the list with no apps
-            self.__populate_apps([], None)
+            # Show all apps by default so the launcher is usable right away
+            self._scroll_revealer.set_reveal_child(True)
+            self.__populate_apps(list(applications.apps), None)
 
     def __clear_search(self, *args) -> None:
         self._entry.text = ""
@@ -487,6 +491,8 @@ class Launcher(widgets.Window):
             self._entry.grab_focus()
             self._entry.set_position(-1)
             self.actual_launcher_content_box.add_css_class("open")
+            # Populate the app list for the (empty) initial query.
+            self.__search()
         else:
             self._entry.text = ""
             self.__populate_pinned_apps_list()

@@ -1,0 +1,49 @@
+@use "colors";
+
+.keyboard-status {
+    color: colors.$on_surface_variant;
+    font-size: 10pt;
+}
+
+.keyboard-category {
+    color: colors.$primary;
+    font-weight: 700;
+    font-size: 11pt;
+}
+
+.keyboard-row {
+    background-color: colors.$surface_container_low;
+    border-radius: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(colors.$outline_variant, 0.35);
+}
+
+.keyboard-action-name {
+    color: colors.$on_surface;
+    font-weight: 500;
+}
+
+.keyboard-action-source {
+    color: colors.$on_surface_variant;
+    font-size: 8pt;
+}
+
+.keyboard-combo {
+    color: colors.$primary;
+    font-weight: 600;
+    background-color: colors.$surface_container_high;
+    border-radius: 8px;
+    padding: 4px 10px;
+}
+
+.keyboard-conflict {
+    background-color: rgba(colors.$error_container, 0.35);
+    border: 1px solid colors.$error;
+    border-radius: 16px;
+    padding: 12px;
+}
+
+.keyboard-conflict-text {
+    color: colors.$on_error_container;
+    font-weight: 500;
+}

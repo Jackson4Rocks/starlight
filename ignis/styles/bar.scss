@@ -1,4 +1,4 @@
-@use "../colors.scss";
+@use "colors";
 
 @keyframes rotation {
     from {
@@ -14,6 +14,12 @@
         background: colors.$surface;
     }
     color: colors.$on_background;
+
+    // Desktop-switch glide: translate the bar horizontally briefly.
+    &.workspace-switching {
+        transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+        transform: translateX(24px);
+    }
 
     &.floating {
         border-radius: 50rem;
@@ -56,6 +62,9 @@
     }
 
     &.separated {
+        // Separated mode: the outer bar layer (and LayerShell surface) is
+        // fully transparent so the wallpaper shows through; only the
+        // individual module clusters are styled.
         background: transparent;
         &.bar-background {
             .left-widgets,
@@ -96,6 +105,23 @@
             .center-widgets,
             .right-widgets {
                 border-radius: 50rem;
+            }
+        }
+    }
+
+    // Separated + floating modules: no full-width band at all, and no
+    // module background unless the user explicitly enabled it. The bar
+    // window itself must stay transparent in this combination (the GTK
+    // window background is a plain transparent surface; the LayerShell
+    // surface is not painted by CSS).
+    &.separated.floating {
+        &.bar-background {
+            .left-widgets,
+            .center-widgets,
+            .right-widgets {
+                &:not(.empty) {
+                    background: colors.$surface;
+                }
             }
         }
     }
@@ -146,6 +172,7 @@
 
     .system-info-tray:hover,
     .recording-indicator:hover {
+        border-radius: 999px;
         background: colors.$primary_container;
         color: colors.$on_primary_container;
     }
@@ -154,7 +181,7 @@
 .left-widgets,
 .center-widgets,
 .right-widgets {
-    padding: 5px;
+    padding: 2px;
     & > box,
     & > button {
         border-radius: 15px;
@@ -216,7 +243,14 @@
         font-weight: 400;
         font-size: 10pt;
         color: colors.$on_background;
-        transition: 300ms cubic-bezier(0.19, 1, 0.22, 1);
+        transition:
+            background-color 250ms cubic-bezier(0.2, 0, 0, 1),
+            color 250ms cubic-bezier(0.2, 0, 0, 1),
+            padding 250ms cubic-bezier(0.2, 0, 0, 1),
+            min-width 250ms cubic-bezier(0.2, 0, 0, 1),
+            min-height 250ms cubic-bezier(0.2, 0, 0, 1),
+            opacity 250ms cubic-bezier(0.2, 0, 0, 1),
+            transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
         min-width: 25px;
         min-height: 25px;
         border-radius: 20px;
@@ -237,6 +271,24 @@
             font-weight: 700;
             border-radius: 20px;
             opacity: 1;
+            transform: scale(1.08);
+        }
+
+        &.switching {
+            background: colors.$primary;
+            color: colors.$on_primary;
+            transform: scale(1.22);
+        }
+
+        // Sliding highlight: the active workspace moves across the strip
+        // while inactive labels stay in place. The bar itself never moves.
+    }
+
+    &.no-anim {
+        .workspace,
+        .workspace.active {
+            transition: none;
+            transform: none;
         }
     }
 
@@ -282,6 +334,9 @@
     padding: 0px 10px;
     min-height: 0px;
     font-feature-settings: "tnum";
+    border-radius: 20px;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+        color 200ms cubic-bezier(0.2, 0, 0, 1);
 
     .time {
         font-weight: 500;
@@ -294,6 +349,43 @@
         font-size: 8pt;
         opacity: 0.8;
     }
+}
+
+
+.clock-pill {
+    border-radius: 999px;
+    background: colors.$surface_container_high;
+    min-height: 0px;
+    padding: 0px;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+        color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.clock-pill:hover {
+    background: colors.$primary_container;
+    color: colors.$on_primary_container;
+}
+
+// Clock + system tray joined into a single pill (see Bar.update_layout).
+// The wrapper picks up the module pill background as a direct bar-area
+// child; the clock's own pill segment becomes transparent inside it.
+.bar .joined-clock-tray {
+    border-radius: 999px;
+    padding: 0px 6px;
+
+    .clock-pill {
+        background: transparent;
+    }
+
+    .system-info-tray:hover {
+        border-radius: 999px 0px 0px 999px;
+    }
+}
+.bar.separated .joined-clock-tray {
+    border-radius: 999px;
+}
+.bar.separated .clock-pill:hover {
+    background: rgba(colors.$primary_container, 0.85);
+    color: colors.$on_primary_container;
 }
 
 // Time & Date
@@ -453,6 +545,7 @@
     }
 
     &:hover {
+        border-radius: 999px;
         background: colors.$primary_container;
         color: colors.$on_primary_container;
     }
@@ -537,6 +630,22 @@
             background-color: transparent;
         }
     }
+}
+
+// Sliding highlight (shared by horizontal and vertical bars)
+.workspaces .workspace.slide {
+    background: colors.$primary;
+    color: colors.$on_primary;
+    padding: 0px 10px;
+    font-weight: 700;
+    border-radius: 20px;
+    opacity: 1;
+    transform: scale(1.08);
+    transition:
+        background-color 70ms cubic-bezier(0.2, 0, 0, 1),
+        color 70ms cubic-bezier(0.2, 0, 0, 1),
+        padding 70ms cubic-bezier(0.2, 0, 0, 1),
+        transform 70ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 // Vertical Bar
@@ -672,6 +781,23 @@
             .center-widgets,
             .right-widgets {
                 border-radius: 50rem;
+            }
+        }
+    }
+
+    // Separated + floating modules: no full-width band at all, and no
+    // module background unless the user explicitly enabled it. The bar
+    // window itself must stay transparent in this combination (the GTK
+    // window background is a plain transparent surface; the LayerShell
+    // surface is not painted by CSS).
+    &.separated.floating {
+        &.bar-background {
+            .left-widgets,
+            .center-widgets,
+            .right-widgets {
+                &:not(.empty) {
+                    background: colors.$surface;
+                }
             }
         }
     }

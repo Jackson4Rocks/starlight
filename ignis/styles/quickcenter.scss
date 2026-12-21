@@ -1,4 +1,4 @@
-@use "../colors";
+@use "colors";
 
 .quick-center {
     border-radius: 20px;
@@ -34,6 +34,12 @@
                 }
             }
         }
+    }
+
+    .quick-center-footer {
+        font-size: 9pt;
+        color: colors.$on_surface_variant;
+        padding: 0px 4px;
     }
 
     .bottom-controls {

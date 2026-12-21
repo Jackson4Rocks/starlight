@@ -133,5 +133,45 @@ class Clock:
             self.time_label.set_valign("center")
             self.container.set_vertical(False)
 
+        if getattr(self, "_root", None) is not None:
+            self._root.set_vertical(is_vertical)
+
     def widget(self):
-        return self.container
+        if getattr(self, "_root", None) is None:
+            self._clock_button = widgets.Button(
+                css_classes=["clock-button", "clock-pill", "unset"],
+                hexpand=True,
+                halign="fill",
+                valign="fill",
+                child=self.container,
+                tooltip_text="Control Centre — click to toggle",
+                on_click=lambda *_: self._open_merged_panel(),
+            )
+
+            self._root = widgets.Box(
+                css_classes=["bar-clock-widget"],
+                valign="center",
+                child=[self._clock_button],
+            )
+        return self._root
+
+    def _open_merged_panel(self):
+        """Toggle the Control Center (calendar expanded when opening)."""
+        try:
+            from ignis.window_manager import WindowManager
+
+            wm = WindowManager.get_default()
+            win = wm.get_window("QuickCenter")
+            if win is not None:
+                if win.get_visible():
+                    wm.close_window("QuickCenter")
+                elif hasattr(win, "open_calendar"):
+                    win.open_calendar()
+                else:
+                    wm.open_window("QuickCenter")
+                return
+        except Exception:
+            pass
+        from modules.shell_manager import toggle_exclusive
+
+        toggle_exclusive("QuickCenter")

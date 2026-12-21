@@ -68,14 +68,14 @@ class OSD(widgets.RevealerWindow):
 
         self.update_layout()
 
-        self._on_volume_changed(self.audio.speaker)
-        self._on_brightness_changed(self.backlight)
+        # Seed the UI without flashing the OSD window at startup.
+        self._set_volume_ui(self.audio.speaker)
+        self._set_brightness_ui(self.backlight)
 
     def _toggle_revealer(self, *_):
         self.revealer.reveal_child = self.visible
 
-    def _on_volume_changed(self, stream, *_):
-        self.show_osd()
+    def _set_volume_ui(self, stream):
         if stream.is_muted:
             self.icon.set_label("volume_off")
             self.progress.set_value(0)
@@ -83,10 +83,21 @@ class OSD(widgets.RevealerWindow):
             self.icon.set_label("volume_up")
             self.progress.set_value(stream.volume / 100)
 
-    def _on_brightness_changed(self, backlight, *_):
-        self.show_osd()
+    def _set_brightness_ui(self, backlight):
+        if not backlight.max_brightness:
+            return
         self.icon.set_label("brightness_medium")
         self.progress.set_value(backlight.brightness / backlight.max_brightness)
+
+    def _on_volume_changed(self, stream, *_):
+        self._set_volume_ui(stream)
+        self.show_osd()
+
+    def _on_brightness_changed(self, backlight, *_):
+        if not backlight.max_brightness:
+            return
+        self._set_brightness_ui(backlight)
+        self.show_osd()
 
     def show_osd(self):
         if hasattr(self.wm, "suppress_osd") and self.wm.suppress_osd:

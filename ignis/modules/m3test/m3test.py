@@ -1,6 +1,7 @@
 from ignis import widgets, utils
 from modules.m3components import Button, Slider
 from ignis.services.notifications import Notification, NotificationService
+from modules.notifications import StarlightNotification
 from gi.repository import GLib
 
 notifications = NotificationService.get_default()
@@ -8,7 +9,7 @@ notifications = NotificationService.get_default()
 
 class Popup(widgets.Revealer):
     def __init__(self, notification: Notification, **kwargs):
-        widget = ExoNotification(notification)
+        widget = StarlightNotification(notification)
         super().__init__(child=widget, transition_type="slide_down", **kwargs)
 
         notification.connect("closed", lambda x: self.destroy())

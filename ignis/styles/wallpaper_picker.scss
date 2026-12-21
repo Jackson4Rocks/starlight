@@ -1,0 +1,250 @@
+@use "colors";
+
+$wpick-default-radius: 22px;
+$wpick-thumb-radius: 14px;
+$wpick-shadow: rgba(colors.$scrim, 0.1);
+
+// Window frame ---------------------------------------------------------
+.wpick-overlay {
+    background-color: transparent;
+}
+
+.wpick-window {
+    background-color: colors.$surface_container;
+    border-radius: $wpick-default-radius;
+    border: 1px solid colors.$outline_variant;
+    box-shadow: 0 12px 32px $wpick-shadow;
+}
+
+.wpick-frame {
+    padding: 0;
+    background-color: colors.$surface;
+    border-radius: $wpick-default-radius;
+    overflow: hidden;
+}
+
+// Header ---------------------------------------------------------------
+.wpick-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 16px;
+    background-color: colors.$surface_container;
+    border-bottom: 1px solid colors.$outline_variant;
+}
+
+.wpick-title {
+    font-size: 15px;
+    font-weight: 590;
+    color: colors.$on_surface;
+    letter-spacing: 0.2px;
+    margin-left: 6px;
+}
+
+.wpick-title-icon {
+    font-size: 22px;
+    color: colors.$tertiary;
+    margin-right: 10px;
+}
+
+.wpick-search-row {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    margin-left: 12px;
+    margin-right: 8px;
+}
+
+.wpick-search {
+    background-color: colors.$surface_variant;
+    background: none;
+    border: 1px solid colors.$outline_variant;
+    border-radius: 14px;
+    padding: 8px 12px;
+    color: colors.$on_surface;
+    caret-color: colors.$primary;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.wpick-search:focus {
+    border-color: colors.$primary;
+    box-shadow: 0 0 0 2px colors.$primary_container;
+}
+
+.wpick-clear {
+    background: transparent;
+    color: colors.$on_surface_variant;
+    padding: 4px;
+    margin-left: 6px;
+    border-radius: 8px;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.wpick-clear:hover {
+    background-color: colors.$surface_container_high;
+    color: colors.$on_surface;
+}
+
+.wpick-fav-toggle {
+    display: flex;
+    align-items: center;
+    margin-left: 4px;
+}
+
+.wpick-fav-btn {
+    background: transparent;
+    color: colors.$on_surface_variant;
+    padding: 4px;
+    margin-left: 2px;
+    border-radius: 10px;
+    transition: background-color 150ms ease, color 150ms ease;
+    cursor: pointer;
+}
+
+.wpick-fav-btn:hover {
+    background-color: colors.$surface_container_high;
+    color: colors.$on_surface;
+}
+
+.wpick-fav-btn.active {
+    background-color: colors.$tertiary_container;
+    color: colors.$on_tertiary_container;
+}
+
+.wpick-fav-btn.inactive {
+    background-color: colors.$surface_container_high;
+    color: colors.$on_surface_variant;
+}
+
+// Gallery --------------------------------------------------------------
+.wpick-gallery {
+    background-color: colors.$surface;
+    background: none;
+    contain: layout style paint;
+}
+
+.wpick-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px;
+    overflow: hidden;
+    contain: layout;
+}
+
+.wpick-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    background-color: colors.$surface_container;
+    background: none;
+    border: 1px solid colors.$outline_variant;
+    border-radius: $wpick-thumb-radius;
+    overflow: hidden;
+    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1),
+                box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+                border-color 150ms ease;
+    box-shadow: 0 0 0 $wpick-shadow;
+}
+.wpick-card:hover {
+    transform: scale(1.02);
+    box-shadow: 0 6px 20px $wpick-shadow;
+    border-color: colors.$outline;
+    z-index: 2;
+}
+.wpick-card:active {
+    transform: scale(0.98);
+}
+
+.wpick-card.wpick-selected {
+    border-color: colors.$primary;
+    box-shadow: 0 0 0 2px colors.$primary_container,
+                0 6px 20px $wpick-shadow;
+    background-color: colors.$primary_container;
+}
+
+.wpick-card.wpick-focused {
+    border-color: colors.$on_primary;
+    box-shadow: 0 0 0 2px colors.$primary,
+                0 6px 20px $wpick-shadow;
+}
+
+.wpick-thumb-box {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 150px;
+    background-color: colors.$on_surface;
+    background: none;
+    overflow: hidden;
+    border: none;
+    border-radius: 0;
+    display: block;
+}
+
+.wpick-thumb-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background-color: colors.$surface_variant;
+    border: none;
+    box-shadow: none;
+}
+
+.wpick-name {
+    font-size: 13px;
+    font-weight: 470;
+    color: colors.$on_surface_variant;
+    padding: 0 10px 8px 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wpick-fav {
+    font-size: 18px;
+    color: colors.$on_surface_variant;
+    opacity: 0.7;
+    transition: opacity 150ms ease, transform 150ms ease, color 150ms ease;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.wpick-fav-btn {
+    font-size: 18px;
+    color: colors.$on_surface_variant;
+    opacity: 0.35;
+    align-self: flex-end;
+    transition: opacity 150ms ease, transform 150ms ease, color 150ms ease;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.wpick-fav-btn:hover {
+    opacity: 0.9;
+    transform: scale(1.08);
+    color: colors.$on_surface;
+}
+
+.wpick-fav-btn.wpick-fav-active {
+    opacity: 1;
+    color: colors.$tertiary;
+}
+
+.wpick-empty {
+    font-size: 13.5px;
+    color: colors.$on_surface_variant;
+    padding: 32px 16px;
+    text-align: center;
+    margin-top: 24px;
+    margin-bottom: 24px;
+    border-radius: 16px;
+    background-color: colors.$surface_container;
+    background: none;
+}
+
+.wpick-card.wpick-selected .wpick-thumb-img {
+    filter: brightness(0.88) saturate(1.02) contrast(1.04);
+}

@@ -42,45 +42,102 @@ class ExoInstaller:
         self.distro = None
         self.package_manager = None
 
+    @staticmethod
+    def is_exo_checkout(path: str) -> bool:
+        """True if `path` looks like an Exo source checkout."""
+        if not path or not os.path.isdir(path):
+            return False
+        return (
+            os.path.isdir(os.path.join(path, "ignis"))
+            and os.path.isfile(os.path.join(path, "exoinstall.py"))
+        )
+
+    def resolve_source_dir(self) -> tuple[str, Optional[tempfile.TemporaryDirectory]]:
+        """Determine the Exo source directory.
+
+        Priority:
+          1. --source / EXO_SOURCE pointing at a valid Exo checkout
+          2. This script's own directory, if it is an Exo checkout (local mode)
+          3. Clone REPO_URL into a temporary directory
+        Returns (source_dir, temp_dir_ctx) where temp_dir_ctx should be cleaned up.
+        """
+        # 1. Explicit source.
+        explicit = None
+        for arg in sys.argv[1:]:
+            if arg.startswith("--source="):
+                explicit = arg.split("=", 1)[1]
+            elif arg == "--source" and len(sys.argv) > sys.argv.index(arg) + 1:
+                explicit = sys.argv[sys.argv.index(arg) + 1]
+        env_source = os.environ.get("EXO_SOURCE")
+        candidate = explicit or env_source
+        if candidate:
+            if self.is_exo_checkout(candidate):
+                return os.path.abspath(candidate), None
+            print(
+                f"{self.Colors.YELLOW}Warning: '{candidate}' is not an Exo checkout; falling back.{self.Colors.ENDC}"
+            )
+
+        # 2. Local checkout (the script lives inside the repo), unless --local was
+        #    not requested and the user explicitly wants the remote. By default a
+        #    local checkout wins so the installer uses the current tree.
+        if "--remote" not in sys.argv:
+            script_dir = os.path.dirname(os.path.abspath(__file__))
+            if self.is_exo_checkout(script_dir):
+                return script_dir, None
+
+        # 3. Fall back to cloning the remote.
+        temp_dir_ctx = tempfile.TemporaryDirectory()
+        temp_dir = temp_dir_ctx.__enter__()
+        self.clone_repo(self.REPO_URL, temp_dir)
+        return temp_dir, temp_dir_ctx
+
     def run(self):
         self.print_header("Welcome to the Exo Installer")
 
         command_exists = shutil.which("exoupdate") is not None
+        temp_dir_ctx = None
 
         try:
-            with tempfile.TemporaryDirectory() as temp_dir:
-                self.clone_repo(self.REPO_URL, temp_dir)
-                self.source_dir = temp_dir
-                self.update_installed_command_if_needed()
+            # Resolve the Exo source: prefer a local checkout when run from one,
+            # otherwise clone the remote. See resolve_source_dir().
+            self.source_dir, temp_dir_ctx = self.resolve_source_dir()
+            if not temp_dir_ctx:
+                print(f"Using local Exo source: {self.source_dir}")
+            self.update_installed_command_if_needed()
 
-                print("1: Full Installation")
-                print("2: Update Existing Installation")
-                print("3: Run in Test Mode (Dry Run)")
-                print(f"{self.Colors.RED}4: Uninstall Exo{self.Colors.ENDC}")
-                print("q: Quit")
-                options = ["1", "2", "3", "4", "q"]
-                choice = self.get_user_choice("Select an option: ", options)
+            print("1: Fresh Installation")
+            print("2: Update Existing Installation")
+            print("3: Repair Installation")
+            print("4: Run in Test Mode (Dry Run)")
+            print(f"{self.Colors.RED}5: Uninstall Exo{self.Colors.ENDC}")
+            print("q: Quit")
+            options = ["1", "2", "3", "4", "5", "q"]
+            choice = self.get_user_choice("Select an option: ", options)
 
-                if not command_exists and choice in ["1", "2"]:
-                    self.install_as_command()
+            if not command_exists and choice in ["1", "2"]:
+                self.install_as_command()
 
-                if choice == "1":
-                    self.full_install()
-                elif choice == "2":
-                    self.update_install()
-                elif choice == "3":
-                    self.enter_test_mode()
-                elif choice == "4":
-                    self.uninstall_exo()
-                elif choice == "q":
-                    print("Quitting.")
+            if choice == "1":
+                self.full_install()
+            elif choice == "2":
+                self.update_install()
+            elif choice == "3":
+                self.repair_install()
+            elif choice == "4":
+                self.enter_test_mode()
+            elif choice == "5":
+                self.uninstall_exo()
+            elif choice == "q":
+                print("Quitting.")
         except Exception as e:
             print(
                 f"{self.Colors.RED}An unexpected error occurred: {e}{self.Colors.ENDC}"
             )
             sys.exit(1)
         finally:
-            print("\nTemporary files have been cleaned up.")
+            if temp_dir_ctx is not None:
+                temp_dir_ctx.__exit__(None, None, None)
+                print("\nTemporary files have been cleaned up.")
 
     def clone_repo(self, repo_url, dest_dir):
         if not shutil.which("git"):
@@ -120,10 +177,11 @@ class ExoInstaller:
         print("\nWhich workflow would you like to test?")
         print("1: Full Installation")
         print("2: Update Existing Installation")
-        print(f"{self.Colors.RED}3: Uninstall Exo{self.Colors.ENDC}")
+        print("3: Repair Installation")
+        print(f"{self.Colors.RED}4: Uninstall Exo{self.Colors.ENDC}")
         print("q: Back to Main Menu")
         test_choice = self.get_user_choice(
-            "Select a test option: ", ["1", "2", "3", "q"]
+            "Select a test option: ", ["1", "2", "3", "4", "q"]
         )
 
         if test_choice == "1":
@@ -131,6 +189,8 @@ class ExoInstaller:
         elif test_choice == "2":
             self.update_install()
         elif test_choice == "3":
+            self.repair_install()
+        elif test_choice == "4":
             self.uninstall_exo()
         elif test_choice == "q":
             self.dry_run = False
@@ -670,12 +730,16 @@ class ExoInstaller:
     def check_desktop(self):
         self.print_header("Checking Desktop Environment")
         installed_desktops = []
-        if not self.dry_run:
-            for desktop in ["niri", "hyprland"]:
-                if shutil.which(desktop):
-                    installed_desktops.append(desktop)
+        for desktop in ["niri", "hyprland"]:
+            if shutil.which(desktop):
+                installed_desktops.append(desktop)
 
         if len(installed_desktops) == 0:
+            if self.dry_run:
+                print(
+                    f"{self.Colors.YELLOW}[DRY RUN] No Niri/Hyprland detected; would prompt to install one.{self.Colors.ENDC}"
+                )
+                return "niri"  # dry-run: assume Niri so configs get exercised
             return self.install_desktop()
         elif len(installed_desktops) == 1:
             print(f"Found existing desktop: {installed_desktops[0]}")
@@ -728,7 +792,11 @@ class ExoInstaller:
             print("Copying Niri config...")
             niri_config_dir = os.path.join(self.config_dir, "niri")
             os.makedirs(niri_config_dir, exist_ok=True)
-            niri_source = os.path.join(self.source_dir, "exodefaults", "config.kdl")
+            niri_source = os.path.join(
+                self.source_dir, "exodefaults", "niri", "config.kdl"
+            )
+            if not os.path.exists(niri_source):
+                niri_source = os.path.join(self.source_dir, "exodefaults", "config.kdl")
             niri_dest = os.path.join(niri_config_dir, "config.kdl")
 
             if os.path.exists(niri_dest):
@@ -749,13 +817,14 @@ class ExoInstaller:
             shutil.copy2(niri_source, niri_dest)
 
         if desktop_env in ["hyprland", "both"]:
-            print("Copying Hyprland config...")
+            print("Copying Hyprland Lua config...")
             hypr_config_dir = os.path.join(self.config_dir, "hypr")
             os.makedirs(hypr_config_dir, exist_ok=True)
-            hypr_source = os.path.join(self.source_dir, "exodefaults", "hyprland.conf")
-            hypr_dest = os.path.join(hypr_config_dir, "hyprland.conf")
+            hypr_source_dir = os.path.join(self.source_dir, "exodefaults", "hyprland")
+            hypr_entry_dest = os.path.join(hypr_config_dir, "hyprland.lua")
+            hypr_legacy_dest = os.path.join(hypr_config_dir, "hyprland.conf")
 
-            if os.path.exists(hypr_dest):
+            if os.path.exists(hypr_entry_dest) or os.path.exists(hypr_legacy_dest):
                 print(
                     f"{self.Colors.YELLOW}Hyprland config already exists.{self.Colors.ENDC}"
                 )
@@ -763,14 +832,37 @@ class ExoInstaller:
                     "Backup (b), Overwrite (o), Skip (s)? ", ["b", "o", "s"]
                 )
                 if choice == "b":
-                    print(f"Backing up {hypr_dest}...")
-                    shutil.copy2(hypr_dest, hypr_dest + ".bak")
-                elif choice == "o":
-                    print(f"Overwriting {hypr_dest}...")
+                    if os.path.exists(hypr_entry_dest):
+                        shutil.copy2(hypr_entry_dest, hypr_entry_dest + ".bak")
+                    if os.path.exists(hypr_legacy_dest):
+                        shutil.copy2(hypr_legacy_dest, hypr_legacy_dest + ".bak")
                 elif choice == "s":
-                    print(f"Skipping {hypr_dest}...")
+                    print(f"Skipping Hyprland config...")
                     return
-            shutil.copy2(hypr_source, hypr_dest)
+                # "o" falls through to overwrite below.
+
+            for name in os.listdir(hypr_source_dir):
+                if not name.endswith(".lua"):
+                    continue
+                shutil.copy2(
+                    os.path.join(hypr_source_dir, name),
+                    os.path.join(hypr_config_dir, name),
+                )
+            # Ensure the entry point is present as hyprland.lua.
+            shutil.copy2(
+                os.path.join(hypr_source_dir, "hyprland.lua"), hypr_entry_dest
+            )
+            # Drop the legacy HCL config so the Lua entry is authoritative.
+            if os.path.exists(hypr_legacy_dest):
+                try:
+                    os.remove(hypr_legacy_dest)
+                    print(
+                        f"{self.Colors.YELLOW}Removed legacy hyprland.conf (Lua config is authoritative).{self.Colors.ENDC}"
+                    )
+                except OSError as e:
+                    print(
+                        f"{self.Colors.YELLOW}Could not remove legacy hyprland.conf: {e}{self.Colors.ENDC}"
+                    )
 
     def final_setup(self):
         self.print_header("Final Setup")
@@ -832,6 +924,102 @@ class ExoInstaller:
 
         if shutil.which("exoupdate") is None:
             self.install_as_command()
+
+    def repair_install(self):
+        self.print_header("Repairing Existing Exo Installation")
+
+        if self.dry_run:
+            self.config_dir = "/tmp/exo_install_test/"
+            if os.path.exists(self.config_dir):
+                shutil.rmtree(self.config_dir)
+            os.makedirs(self.config_dir, exist_ok=True)
+            print(
+                f"{self.Colors.YELLOW}[DRY RUN] Repair target: {self.config_dir}{self.Colors.ENDC}"
+            )
+
+        if not self.source_dir:
+            print(
+                f"{self.Colors.RED}No source directory available for repair.{self.Colors.ENDC}"
+            )
+            return
+
+        issues = []
+
+        def ensure_file(rel_path):
+            dst = os.path.join(self.config_dir, rel_path)
+            if os.path.exists(dst):
+                return True
+            src = os.path.join(self.source_dir, rel_path)
+            if not os.path.exists(src):
+                issues.append(f"Missing source file: {rel_path}")
+                return False
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+            print(f"{self.Colors.GREEN}Repaired: {rel_path}{self.Colors.ENDC}")
+            return True
+
+        # Restore missing Exo-owned files from source.
+        for rel in [
+            "ignis/config.py",
+            "ignis/user_settings.py",
+            "ignis/styles/main.scss",
+            "ignis/styles/lightthemeoverrides.scss",
+            "matugen/config.toml",
+        ]:
+            ensure_file(rel)
+
+        # Ensure the Hyprland Lua entry and modules exist.
+        hypr_dir = os.path.join(self.config_dir, "hypr")
+        os.makedirs(hypr_dir, exist_ok=True)
+        hypr_src = os.path.join(self.source_dir, "exodefaults", "hyprland")
+        if os.path.isdir(hypr_src):
+            for name in os.listdir(hypr_src):
+                if not name.endswith(".lua"):
+                    continue
+                src_file = os.path.join(hypr_src, name)
+                dst_file = os.path.join(hypr_dir, name)
+                if not os.path.exists(dst_file):
+                    shutil.copy2(src_file, dst_file)
+                    print(f"{self.Colors.GREEN}Repaired: hypr/{name}{self.Colors.ENDC}")
+
+        # Ensure the Niri config exists.
+        niri_dst = os.path.join(self.config_dir, "niri", "config.kdl")
+        niri_src = os.path.join(self.source_dir, "exodefaults", "niri", "config.kdl")
+        if not os.path.exists(niri_dst) and os.path.exists(niri_src):
+            os.makedirs(os.path.dirname(niri_dst), exist_ok=True)
+            shutil.copy2(niri_src, niri_dst)
+            print(f"{self.Colors.GREEN}Repaired: niri/config.kdl{self.Colors.ENDC}")
+
+        # Ensure a default user_settings.json exists.
+        us = os.path.join(self.config_dir, "ignis", "user_settings.json")
+        if not os.path.exists(us):
+            os.makedirs(os.path.dirname(us), exist_ok=True)
+            with open(us, "w") as f:
+                f.write("{}")
+            print(f"{self.Colors.GREEN}Repaired: ignis/user_settings.json{self.Colors.ENDC}")
+
+        # Ensure the default wallpaper exists.
+        wallpaper = os.path.expanduser("~/Pictures/Wallpapers/default.png")
+        if not os.path.exists(wallpaper):
+            src_wp = os.path.join(self.source_dir, "exodefaults", "default_wallpaper.png")
+            if os.path.exists(src_wp):
+                os.makedirs(os.path.dirname(wallpaper), exist_ok=True)
+                shutil.copy2(src_wp, wallpaper)
+                print(f"{self.Colors.GREEN}Repaired: default wallpaper{self.Colors.ENDC}")
+
+        if issues:
+            print(
+                f"{self.Colors.YELLOW}Issues detected:{self.Colors.ENDC}"
+            )
+            for issue in issues:
+                print(f"  - {issue}")
+
+        print(
+            f"\n{self.Colors.GREEN}Repair complete.{self.Colors.ENDC}"
+        )
+        print(
+            "Restart Exo (or reload it) to pick up changes. Dependencies were not modified."
+        )
 
     def full_install(self):
         self.print_header("Starting Full Exo Installation")
@@ -956,8 +1144,9 @@ class ExoInstaller:
         preview_colors_dest = os.path.join(
             self.config_dir, "ignis", "styles", "preview-colors.scss"
         )
-        if not os.path.exists(preview_colors_dest):
+        if os.path.exists(preview_colors) and not os.path.exists(preview_colors_dest):
             print("Copying default preview-colors.scss...")
+            os.makedirs(os.path.dirname(preview_colors_dest), exist_ok=True)
             shutil.copyfile(preview_colors, preview_colors_dest)
 
         print(f"\n{self.Colors.GREEN}Update check complete.{self.Colors.ENDC}")
@@ -1106,14 +1295,54 @@ class ExoInstaller:
             print("Uninstallation cancelled.")
             return
 
-        paths_to_remove = {
-            "ignis config": os.path.join(self.config_dir, "ignis"),
-            "matugen config": os.path.join(self.config_dir, "matugen"),
-            "Niri config file": os.path.join(self.config_dir, "niri", "config.kdl"),
-            "Hyprland config file": os.path.join(
-                self.config_dir, "hypr", "hyprland.conf"
-            ),
-        }
+        # Enumerate Exo-owned files under ~/.config/ignis and ~/.config/matugen by
+        # comparing against the Exo source tree, so user-added files are preserved.
+        paths_to_remove = {}
+        if self.source_dir:
+            for folder in ("ignis", "matugen"):
+                src_dir = os.path.join(self.source_dir, folder)
+                dst_dir = os.path.join(self.config_dir, folder)
+                if not os.path.isdir(src_dir) or not os.path.isdir(dst_dir):
+                    continue
+                for root, _, files in os.walk(src_dir):
+                    for file in files:
+                        if file.endswith((".pyc", ".pyo")):
+                            continue
+                        src_file = os.path.join(root, file)
+                        rel = os.path.relpath(src_file, src_dir)
+                        dst_file = os.path.join(dst_dir, rel)
+                        if os.path.exists(dst_file) and (
+                            # Remove exact matches of Exo files, plus the
+                            # protected user settings which the installer owns.
+                            self.get_file_hash(src_file) == self.get_file_hash(dst_file)
+                            or file in self.protected_files
+                        ):
+                            paths_to_remove[f"{folder} file ({rel})"] = dst_file
+
+        # Always remove the Hyprland Lua entry/modules and Niri config we ship.
+        hypr_dir = os.path.join(self.config_dir, "hypr")
+        exo_lua_modules = [
+            "animations.lua",
+            "autostart.lua",
+            "environment.lua",
+            "integrations.lua",
+            "keybinds.lua",
+            "monitors.lua",
+            "settings.lua",
+            "variables.lua",
+            "windowrules.lua",
+            "workspaces.lua",
+        ]
+        for name in exo_lua_modules:
+            path = os.path.join(hypr_dir, name)
+            if os.path.exists(path):
+                paths_to_remove[f"Hyprland Lua module ({name})"] = path
+        paths_to_remove["Hyprland Lua entry"] = os.path.join(
+            hypr_dir, "hyprland.lua"
+        )
+        paths_to_remove["Niri config file"] = os.path.join(
+            self.config_dir, "niri", "config.kdl"
+        )
 
         print("\nThe following Exo configuration items will be removed if they exist:")
         items_found = False
@@ -1221,6 +1450,21 @@ if __name__ == "__main__":
     if os.geteuid() == 0:
         print("This script should not be run as root. Please run as a regular user.")
         sys.exit(1)
+
+    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+        print(
+            "Exo Installer\n\n"
+            "Usage: python3 exoinstall.py [options]\n\n"
+            "By default the installer uses the Exo checkout it is run from (if any)\n"
+            "and falls back to cloning the remote only when not in a checkout.\n\n"
+            "Options:\n"
+            "  --local            Force using the local checkout (default when available)\n"
+            "  --remote           Clone the remote instead of using a local checkout\n"
+            "  --source DIR       Use DIR as the Exo source (must be an Exo checkout)\n"
+            "  --uninstall        Uninstall Exo (same as menu option 5)\n"
+            "  -h, --help         Show this help\n"
+        )
+        sys.exit(0)
 
     if len(sys.argv) > 1 and sys.argv[1] == "--uninstall":
         installer = ExoInstaller()

@@ -1,5 +1,5 @@
 from ignis import widgets
-from modules.m3components import Button
+from modules.m3components import Button, NavigationRail
 from .tabs import (
     QuickTab,
     AppearanceTab,
@@ -8,8 +8,9 @@ from .tabs import (
     BluetoothTab,
     AboutTab,
     ServicesTab,
+    RemixTab,
+    KeyboardTab,
 )
-from modules.m3components import NavigationRail
 from ignis.app import IgnisApp
 
 
@@ -18,72 +19,78 @@ class Settings(widgets.RegularWindow):
         self.reload_button = Button.button(
             icon="restart_alt",
             type="tonal",
+            size="s",
             visible=True,
-            shape="square",
+            shape="round",
             on_click=lambda x: IgnisApp.get_initialized().reload(),
-            css_classes=["reload-button"],
-            tooltip_text="Reload Exo",
+            css_classes=["settings-reload-btn"],
+            tooltip_text="Reload Starlight",
         )
 
         self.content_scroll = widgets.Scroll(
             hexpand=True,
+            vexpand=True,
             halign="fill",
+            valign="fill",
             child=QuickTab(),
         )
 
         self.tabs = {
             "quick": ("bolt", "Quick"),
             "appearance": ("palette", "Appearance"),
+            "remix": ("add", "Remix"),
             "interface": ("tune", "Interface"),
             "services": ("api", "Services"),
             "network": ("network_wifi", "Network"),
             "bluetooth": ("bluetooth", "Bluetooth"),
+            "keyboard": ("keyboard", "Keyboard"),
             "about": ("info", "System"),
         }
 
-        self.active_tab_label = widgets.Label(
-            label="", css_classes=["active-tab-label"]
-        )
-
         rail = NavigationRail(self.tabs, on_select=self.switch_tab, default="quick")
-        rail.vexpand = True
+        rail.set_valign("start")
 
-        rail.append(widgets.Box(vexpand=True))
-        rail.append(self.reload_button)
+        rail_scroll = widgets.Scroll(
+            hscrollbar_policy="never",
+            vscrollbar_policy="automatic",
+            vexpand=True,
+            hexpand=False,
+            child=rail,
+        )
 
         super().__init__(
             css_classes=["settings-window"],
-            default_width=1200,
-            default_height=900,
+            default_width=1120,
+            default_height=700,
             hide_on_close=True,
             visible=False,
-            title="Exo Settings",
+            title="Starlight Settings",
             namespace="Settings",
             child=widgets.Box(
                 vertical=True,
                 vexpand=True,
+                hexpand=True,
                 valign="fill",
                 child=[
                     widgets.Box(
                         css_classes=["header-bar"],
                         spacing=5,
+                        hexpand=True,
                         child=[
                             widgets.Label(
                                 label="settings", css_classes=["header-title-icon"]
                             ),
                             widgets.Label(
-                                label="Exo Settings", css_classes=["header-title"]
+                                label="Starlight Settings", css_classes=["header-title"], hexpand=True, halign="start"
                             ),
-                            widgets.Label(
-                                label=">", css_classes=["breadcrumb-separator"]
-                            ),
-                            self.active_tab_label,
+                            self.reload_button,
                         ],
                     ),
                     widgets.Box(
                         vexpand=True,
+                        hexpand=True,
                         child=[
-                            rail,
+                            rail_scroll,
                             self.content_scroll,
                         ],
                     ),
@@ -92,12 +99,12 @@ class Settings(widgets.RegularWindow):
         )
 
     def switch_tab(self, key):
-        self.active_tab_label.label = self.tabs[key][1]
-
         if key == "quick":
             self.content_scroll.set_child(QuickTab())
         elif key == "appearance":
             self.content_scroll.set_child(AppearanceTab())
+        elif key == "remix":
+            self.content_scroll.set_child(RemixTab())
         elif key == "interface":
             self.content_scroll.set_child(InterfaceTab())
         elif key == "services":
@@ -106,5 +113,7 @@ class Settings(widgets.RegularWindow):
             self.content_scroll.set_child(NetworkTab())
         elif key == "bluetooth":
             self.content_scroll.set_child(BluetoothTab())
+        elif key == "keyboard":
+            self.content_scroll.set_child(KeyboardTab())
         elif key == "about":
             self.content_scroll.set_child(AboutTab())

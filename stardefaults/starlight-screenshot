@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# starlight-screenshot — screenshot the full screen / region / active window and
+# copy the result to the clipboard and to ~/Pictures/Screenshots.
+#
+# Usage: starlight-screenshot [full|region|window]
+#   full   (default)  whole screen          -> Print
+#   region            select a region       -> Shift+Print / Super+Shift+S
+#   window            active window         -> Alt+Print
+set -u
+
+OUTDIR="${SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}"
+mkdir -p "$OUTDIR" 2>/dev/null || true
+
+MODE="${1:-full}"
+
+# Prefer grim/slurp (wlroots). Fall back to hyprshot on Hyprland, then to
+# gnome-screenshot / spectacle on other compositors.
+have() { command -v "$1" >/dev/null 2>&1; }
+
+take_full() {
+    if have grim && have wl-copy; then
+        grim - | wl-copy
+        return 0
+    elif have hyprshot; then
+        hyprshot -m output -o "$OUTDIR" --clipboard-only
+        return 0
+    elif have gnome-screenshot; then
+        gnome-screenshot -f "$OUTDIR/starlight-full-$(date +%s).png"
+        return 0
+    elif have spectacle; then
+        spectacle -b -n -o "$OUTDIR/starlight-full-$(date +%s).png"
+        return 0
+    fi
+    return 1
+}
+
+take_region() {
+    if have grim && have slurp; then
+        local geom
+        geom=$(slurp) || return 1
+        grim -g "$geom" - | wl-copy
+        local f="$OUTDIR/starlight-$(date +%s).png"
+        grim -g "$geom" "$f" && wl-copy < "$f"
+        return 0
+    elif have hyprshot; then
+        hyprshot -m region -o "$OUTDIR" --clipboard-only
+        return 0
+    elif have gnome-screenshot; then
+        gnome-screenshot -a -f "$OUTDIR/starlight-region-$(date +%s).png"
+        return 0
+    elif have spectacle; then
+        spectacle -r -b -n -o "$OUTDIR/starlight-region-$(date +%s).png"
+        return 0
+    fi
+    return 1
+}
+
+take_window() {
+    if have grim && have slurp; then
+        local geom
+        geom=$(hyprctl activewindow -j 2>/dev/null \
+            | python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin); print(f"{d[\"at\"][0]},{d[\"at\"][1]} {d[\"size\"][0]}x{d[\"size\"][1]}")
+except Exception:
+    print("")') 2>/dev/null
+        if [ -z "$geom" ]; then geom=$(slurp) || return 1; fi
+        local f="$OUTDIR/starlight-window-$(date +%s).png"
+        grim -g "$geom" "$f" && wl-copy < "$f"
+        return 0
+    elif have hyprshot; then
+        hyprshot -m window -o "$OUTDIR" --clipboard-only
+        return 0
+    elif have gnome-screenshot; then
+        gnome-screenshot -w -f "$OUTDIR/starlight-window-$(date +%s).png"
+        return 0
+    elif have spectacle; then
+        spectacle -w -b -n -o "$OUTDIR/starlight-window-$(date +%s).png"
+        return 0
+    fi
+    return 1
+}
+
+case "$MODE" in
+    full)          take_full ;;
+    region)        take_region ;;
+    window)        take_window ;;
+    *) echo "usage: $0 [full|region|window]" >&2; exit 2 ;;
+esac
+
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    echo "starlight-screenshot: no supported screenshot tool found (need grim+slurp, hyprshot, gnome-screenshot or spectacle)." >&2
+fi
+exit "$rc"

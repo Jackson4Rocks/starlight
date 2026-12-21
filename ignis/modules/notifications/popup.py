@@ -1,7 +1,7 @@
 from ignis import widgets
 from ignis import utils
 from ignis.services.notifications import Notification, NotificationService
-from .notifications import ExoNotification
+from .notifications import StarlightNotification
 from user_settings import user_settings
 
 notifications = NotificationService.get_default()
@@ -14,7 +14,7 @@ class Popup(widgets.Box):
         self._box = box
         self._window = window
 
-        widget = ExoNotification(
+        widget = StarlightNotification(
             notification,
             compact_popup=user_settings.interface.notifications.compact_popup,
         )

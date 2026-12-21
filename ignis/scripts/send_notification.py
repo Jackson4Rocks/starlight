@@ -1,8 +1,10 @@
 import asyncio
+import shlex
 from ignis import utils
 
 def send_notification(summary: str, body: str = None):
     if body:
-        asyncio.create_task(utils.exec_sh_async(f"notify-send -a 'Exo' '{summary}' '{body}'"))
+        cmd = f"notify-send -a 'Starlight' {shlex.quote(summary)} {shlex.quote(body)}"
     else:
-        asyncio.create_task(utils.exec_sh_async(f"notify-send -a 'Exo' '{summary}'"))
+        cmd = f"notify-send -a 'Starlight' {shlex.quote(summary)}"
+    asyncio.create_task(utils.exec_sh_async(cmd))

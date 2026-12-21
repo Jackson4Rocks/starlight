@@ -1,0 +1,121 @@
+@use "colors";
+
+.calendar-panel {
+    background-color: colors.$surface_dim;
+    color: colors.$on_background;
+    border-radius: 24px;
+    border: 1px solid rgba(colors.$outline_variant, 0.5);
+    box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.45);
+    padding: 18px;
+    margin: 6px;
+
+    .calendar-panel-calendar {
+        background-color: colors.$surface_container_low;
+        border-radius: 16px;
+        padding: 10px;
+        color: colors.$on_surface;
+
+        &:selected {
+            background-color: colors.$primary;
+            color: colors.$on_primary;
+            border-radius: 10px;
+        }
+
+        &:indeterminate {
+            color: colors.$on_surface_variant;
+        }
+    }
+
+    .calendar-selected-date {
+        font-size: 12pt;
+        font-weight: 600;
+        color: colors.$on_surface;
+    }
+
+    .calendar-heading {
+        color: colors.$primary;
+        padding: 2px 4px;
+    }
+
+    .calendar-heading-label {
+        font-size: 13pt;
+        font-weight: 600;
+        color: colors.$on_surface;
+    }
+
+    .calendar-event {
+        color: colors.$primary;
+        font-weight: 500;
+    }
+
+    .calendar-event-upcoming,
+    .calendar-no-events {
+        color: colors.$on_surface_variant;
+        font-size: 10pt;
+    }
+
+    .calendar-notif-title {
+        font-size: 13pt;
+        font-weight: 600;
+    }
+
+    .calendar-notif-count {
+        background-color: colors.$primary;
+        color: colors.$on_primary;
+        border-radius: 10px;
+        padding: 1px 8px;
+        font-size: 9pt;
+        font-weight: 700;
+    }
+
+    .calendar-notif-empty {
+        color: colors.$on_surface_variant;
+        padding: 24px;
+    }
+
+    .notifications-column {
+        background-color: colors.$surface_container_low;
+        border: 1px solid rgba(colors.$outline_variant, 0.4);
+        border-radius: 18px;
+        padding: 12px;
+        transition: background-color 300ms ease;
+
+        &.focused {
+            background-color: rgba(colors.$primary, 0.12);
+            border-radius: 16px;
+        }
+    }
+
+    .notification {
+        background-color: colors.$surface_container_low;
+        border-radius: 16px;
+        padding: 10px;
+        border: 1px solid rgba(colors.$outline_variant, 0.4);
+    }
+
+    // Merged notification tab reuses the Control Centre compact rows.
+    .cc-notif-row {
+        padding: 8px 6px;
+        border-bottom: 1px solid rgba(colors.$outline_variant, 0.35);
+        border-radius: 12px;
+
+        &:hover { background-color: rgba(colors.$primary, 0.05); }
+    }
+
+    .cc-notif-summary {
+        font-size: 10pt;
+        font-weight: 600;
+        color: colors.$on_surface;
+    }
+
+    .cc-notif-body {
+        font-size: 9pt;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-notif-app,
+    .cc-notif-time {
+        font-size: 8.5pt;
+        color: colors.$on_surface_variant;
+    }
+}

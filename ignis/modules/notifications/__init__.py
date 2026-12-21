@@ -1,7 +1,7 @@
-from .notifications import ExoNotification
+from .notifications import StarlightNotification
 from .popup import NotificationPopup
 
 __all__ = [
-    "ExoNotification",
+    "StarlightNotification",
     "NotificationPopup"
 ]

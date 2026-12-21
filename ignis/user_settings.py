@@ -5,7 +5,6 @@ from ignis.options_manager import OptionsGroup, OptionsManager, TrackedList
 from ignis.window_manager import WindowManager
 
 window_manager = WindowManager.get_default()
-app = IgnisApp.get_initialized()
 
 
 class UserSettings(OptionsManager):
@@ -17,7 +16,7 @@ class UserSettings(OptionsManager):
             # Wallpaper / Colours
             quickselect_path: str = ""
             wallpaper_path: str = ""
-            color_scheme: str = "tonal_spot"
+            color_scheme: str = "tonal-spot"
             dark_mode: bool = True
 
             class AutoDark(OptionsGroup):
@@ -51,7 +50,7 @@ class UserSettings(OptionsManager):
                 systeminfotray: bool = True
                 clock: bool = True
                 tasks: bool = False
-                launcher: bool = False
+                launcher: bool = True
 
             class BarID(OptionsGroup):
                 launcher: int = 0
@@ -129,9 +128,109 @@ class UserSettings(OptionsManager):
         recorder = Recorder()
         osd = OSD()
 
+    class Remix(OptionsGroup):
+        class Animations(OptionsGroup):
+            workspace_switch: bool = True
+            duration_scale: float = 1.0
+
+        class Theme(OptionsGroup):
+            amoled: bool = False
+            custom_accent: str = ""
+            custom_accent_enabled: bool = False
+
+        class LockScreen(OptionsGroup):
+            clock_style: str = "expressive_analog"
+            clock_size: int = 100
+            font_family: str = "Rubik"
+            font_weight: str = "bold"
+            vertical_offset: int = 0
+            dimming: int = 60
+            blur_size: int = 15
+            blur_passes: int = 3
+            show_date: bool = True
+            show_weather: bool = False
+            show_battery: bool = False
+            show_notifications: bool = False
+            # Behaviour (applied immediately, persisted across reboots)
+            lock_on_sleep: bool = True
+            lock_on_lid_close: bool = True
+            lock_after_inactivity: bool = False
+            inactivity_timeout_minutes: int = 10
+            # Clock appearance
+            show_clock: bool = True
+            remember_clock_style: bool = True
+            use_24h: bool = False
+            show_seconds: bool = False
+            clock_position: str = "upper"
+            accent_color: str = ""
+            background_color: str = ""
+            date_indicator_style: str = "pill"
+
+        class WallpaperExperience(OptionsGroup):
+            transition: str = "fade"
+            duration: float = 1.0
+            slideshow_enabled: bool = False
+            slideshow_interval_minutes: int = 30
+
+        class DesktopWidgets(OptionsGroup):
+            snap_to_grid: bool = True
+            grid_size: int = 20
+            spacing: int = 12
+            position_locked: bool = False
+
+        class WallpaperGallery(OptionsGroup):
+            layout: str = "grid"
+            directory: str = ""
+            favourites: list[str] = []
+            display_index: int = 0
+
+        class Visualizer(OptionsGroup):
+            mode: str = "bars"
+            sensitivity: float = 1.0
+
+        class Clipboard(OptionsGroup):
+            max_history: int = 750
+            paused: bool = False
+            panel_width: int = 560
+            thumbnail_size: int = 48
+            density: str = "comfortable"
+            session_only: bool = False
+
+        class ControlCenter(OptionsGroup):
+            show_wifi: bool = True
+            show_bluetooth: bool = True
+            show_media: bool = True
+            show_system_info: bool = True
+            show_quick_actions: bool = True
+            show_audio_devices: bool = True
+            show_timers: bool = True
+            show_calendar: bool = True
+            show_notifications: bool = True
+            animations_enabled: bool = True
+            night_light_temperature: int = 4000
+            tile_columns: int = 2
+            # Comma-separated list of extra quick tiles enabled from the
+            # Control Center's edit (pencil) button.
+            extra_tiles: str = ""
+
+        class Advanced(OptionsGroup):
+            developer_mode: bool = False
+
+        animations = Animations()
+        theme = Theme()
+        lockscreen = LockScreen()
+        wallpaper_experience = WallpaperExperience()
+        wallpaper_gallery = WallpaperGallery()
+        desktop_widgets = DesktopWidgets()
+        visualizer = Visualizer()
+        clipboard = Clipboard()
+        control_center = ControlCenter()
+        advanced = Advanced()
+
     appearance = Appearance()
     interface = Interface()
     services = Services()
+    remix = Remix()
 
 
 user_settings = UserSettings()

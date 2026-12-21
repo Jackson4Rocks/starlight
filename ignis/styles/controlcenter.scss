@@ -1,0 +1,618 @@
+@use "colors";
+
+// Control Centre: floating, nearly-full-height panel. Width/height are
+// set from code (responsive to workarea + scaling); everything below
+// follows the selected accent (colors.$primary …) so changing the
+// accent in Settings recolours the panel without touching its dark base.
+.quick-center {
+    background-color: rgba(colors.$surface_container_low, 0.96);
+    color: colors.$on_surface;
+    border-radius: 28px;
+    margin: 12px;
+    padding: 12px;
+    border: 1px solid rgba(colors.$outline_variant, 0.45);
+    box-shadow: 0px 10px 32px rgba(0, 0, 0, 0.45);
+
+    /* ---------- header ---------- */
+    .quick-center-topbar {
+        padding: 2px 2px 0px 2px;
+        min-height: 34px;
+
+        .cc-avatar {
+            font-size: 16pt;
+            color: colors.$on_primary_container;
+            background-color: colors.$primary_container;
+            border-radius: 999px;
+            padding: 7px;
+        }
+
+        .cc-distro-icon {
+            color: colors.$on_primary_container;
+            background-color: colors.$primary_container;
+            border-radius: 999px;
+            padding: 7px;
+        }
+
+        .cc-username {
+            font-size: 10.5pt;
+            font-weight: 700;
+            color: colors.$on_surface;
+        }
+
+        .cc-uptime {
+            font-size: 9.5pt;
+            color: colors.$on_surface_variant;
+        }
+
+        .cc-header-bubble {
+            background-color: colors.$surface_container;
+            border-radius: 999px;
+            padding: 3px;
+        }
+
+        .cc-header-btn {
+            min-height: 32px;
+            min-width: 32px;
+            padding: 0px 5px;
+            border-radius: 999px;
+            background-color: transparent;
+
+            .m3-button-icon {
+                font-size: 18px;
+                color: colors.$on_surface_variant;
+            }
+
+            &:hover {
+                background-color: colors.$surface_container_highest;
+
+                .m3-button-icon {
+                    color: colors.$primary;
+                }
+            }
+
+            &:active {
+                background-color: colors.$surface_container_highest;
+            }
+
+            &.active {
+                background-color: colors.$primary;
+
+                .m3-button-icon {
+                    color: colors.$on_primary;
+                }
+            }
+        }
+    }
+
+    /* ---------- shared tiles ---------- */
+    button,
+    button:focus {
+        outline: unset;
+    }
+
+    .cc-section {
+        background-color: colors.$surface_container;
+        border-radius: 24px;
+        padding: 10px;
+        transition: background-color 180ms ease, border-color 180ms ease;
+    }
+
+    .cc-big-title {
+        font-size: 10.5pt;
+        font-weight: 700;
+        color: colors.$on_surface;
+    }
+
+    .cc-tile-status {
+        font-size: 8.5pt;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-icon-circle {
+        color: colors.$on_surface_variant;
+        font-size: 16pt;
+        background-color: colors.$surface_container_high;
+        border-radius: 999px;
+        padding: 6px;
+    }
+
+    .cc-tile-main {
+        background-color: transparent;
+        border-radius: 999px;
+        padding: 2px 4px;
+
+        /* Hover/press highlights live on the whole tile (.cc-net-tile),
+           not just this inner button. */
+        &:hover,
+        &:active {
+            background-color: transparent;
+        }
+    }
+
+    .cc-detail-btn {
+        min-height: 28px;
+        min-width: 28px;
+        border-radius: 999px;
+        background-color: transparent;
+        padding: 0px;
+
+        .cc-detail-icon {
+            font-size: 15pt;
+            color: colors.$on_surface_variant;
+        }
+
+        &:hover {
+            background-color: colors.$surface_container_highest;
+            .cc-detail-icon { color: colors.$primary; }
+        }
+    }
+
+    /* Big Internet / Bluetooth tiles */
+    .cc-net-tile {
+        padding: 8px;
+        border-radius: 999px;
+
+        &:hover {
+            background-color: colors.$surface_container_high;
+        }
+
+        &:active {
+            background-color: rgba(colors.$primary, 0.18);
+        }
+
+        &.active {
+            background-color: colors.$primary_container;
+
+            .cc-icon-circle {
+                background-color: transparent;
+                color: colors.$on_primary_container;
+            }
+
+            .cc-big-title,
+            .cc-tile-status,
+            .cc-chevron {
+                color: colors.$on_primary_container;
+            }
+
+            &:hover {
+                background-color: rgba(colors.$primary, 0.3);
+            }
+        }
+    }
+
+    .cc-airplane-btn {
+        border-radius: 16px;
+        background-color: colors.$surface_container;
+        min-width: 40px;
+        min-height: 40px;
+        padding: 0px;
+
+        .cc-airplane-icon {
+            font-size: 18pt;
+            color: colors.$on_surface_variant;
+        }
+
+        &:hover {
+            background-color: colors.$surface_container_highest;
+            .cc-airplane-icon { color: colors.$primary; }
+        }
+
+        &.active {
+            background-color: colors.$primary;
+            .cc-airplane-icon { color: colors.$on_primary; }
+        }
+    }
+
+    /* ---------- quick row: audio / night light / dark mode ---------- */
+    .cc-audio-tile {
+        background-color: colors.$surface_container;
+        border-radius: 999px;
+        padding: 8px 4px;
+
+        &:hover { background-color: colors.$surface_container_highest; }
+        &:active { background-color: rgba(colors.$primary, 0.16); }
+    }
+
+    .cc-tile-icon {
+        font-size: 20pt;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-long-tile {
+        background-color: colors.$surface_container;
+        border-radius: 999px;
+        padding: 8px;
+        transition: background-color 180ms ease, border-color 180ms ease;
+
+        &:hover { background-color: colors.$surface_container_highest; }
+        &:active { background-color: rgba(colors.$primary, 0.2); }
+
+        &.active {
+            background-color: colors.$primary_container;
+
+            .cc-big-title,
+            .cc-tile-status {
+                color: colors.$on_primary_container;
+            }
+
+            .cc-tile-icon-circle {
+                background-color: transparent;
+                color: colors.$on_primary_container;
+            }
+
+            &:hover {
+                background-color: rgba(colors.$primary, 0.3);
+            }
+        }
+    }
+
+    .cc-tile-icon-circle {
+        color: colors.$primary;
+        font-size: 15pt;
+        background-color: colors.$surface_container_high;
+        border-radius: 999px;
+        padding: 5px;
+    }
+
+    /* ---------- tabs ---------- */
+    .cc-tabs {
+        border-bottom: 1px solid rgba(colors.$outline_variant, 0.45);
+        padding-bottom: 4px;
+    }
+
+    .cc-tab-btn {
+        background-color: transparent;
+        border-radius: 16px 16px 0px 0px;
+        padding: 6px 0px 4px 0px;
+        color: colors.$on_surface_variant;
+        border-bottom: 2px solid transparent;
+
+        &:hover { background-color: rgba(colors.$primary, 0.08); }
+
+        &.active {
+            color: colors.$on_surface;
+            background-color: rgba(colors.$primary, 0.12);
+            border-bottom: 2px solid colors.$primary;
+        }
+    }
+
+    .cc-tab-icon {
+        font-size: 17pt;
+    }
+
+    .cc-tab-label {
+        font-size: 9pt;
+        font-weight: 600;
+    }
+
+    .cc-tab-content {
+        min-height: 120px;
+    }
+
+    /* ---------- notifications tab ---------- */
+    .cc-notif-row {
+        background-color: colors.$surface_container_high;
+        padding: 10px;
+        margin: 2px 0px;
+        border-radius: 18px;
+
+        &:hover { background-color: colors.$surface_container_highest; }
+    }
+
+    .cc-mini-btn {
+        background-color: colors.$surface_container;
+        border-radius: 16px;
+        min-width: 36px;
+        min-height: 36px;
+        padding: 0px;
+
+        .cc-mini-icon {
+            font-size: 17pt;
+            color: colors.$on_surface_variant;
+        }
+
+        &:hover {
+            background-color: colors.$surface_container_highest;
+            .cc-mini-icon { color: colors.$primary; }
+        }
+        &:active { background-color: rgba(colors.$primary, 0.16); }
+    }
+
+    .cc-notif-icon {
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-notif-app {
+        font-size: 8.5pt;
+        font-weight: 600;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-notif-summary {
+        font-size: 10pt;
+        font-weight: 600;
+        color: colors.$on_surface;
+    }
+
+    .cc-notif-body {
+        font-size: 9pt;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-notif-time {
+        font-size: 8pt;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-notif-group {
+        background-color: transparent;
+        border-radius: 18px;
+        padding: 6px 6px;
+
+        &:hover { background-color: rgba(colors.$primary, 0.08); }
+    }
+
+    .cc-notif-count-badge {
+        background-color: colors.$primary;
+        color: colors.$on_primary;
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-size: 8.5pt;
+        font-weight: 700;
+    }
+
+    .cc-notif-chevron {
+        font-size: 14pt;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-notif-footer {
+        padding-top: 4px;
+        border-top: 1px solid rgba(colors.$outline_variant, 0.35);
+    }
+
+    .cc-footer-count {
+        font-size: 9pt;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-silent-btn {
+        border-radius: 999px;
+
+        .m3-button-icon {
+            font-size: 16px;
+            color: colors.$on_surface_variant;
+        }
+
+        &:hover .m3-button-icon { color: colors.$primary; }
+
+        &.active {
+            background-color: colors.$primary;
+            .m3-button-icon { color: colors.$on_primary; }
+        }
+    }
+
+    .cc-clear-btn {
+        border-radius: 999px;
+    }
+
+    /* ---------- audio tab ---------- */
+    .cc-audio-tab .cc-list-title,
+    .cc-notif-tab .cc-list-title {
+        font-size: 9pt;
+        font-weight: 600;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-audio-mute {
+        border-radius: 999px;
+
+        &.active {
+            background-color: colors.$primary;
+            .m3-button-icon { color: colors.$on_primary; }
+        }
+    }
+
+    /* ---------- calendar dropdown ---------- */
+    .cc-cal-dropdown {
+        background-color: colors.$surface_container;
+        border-radius: 22px;
+        padding: 8px 10px;
+    }
+
+    .cc-cal-icon {
+        font-size: 16pt;
+        color: colors.$primary;
+    }
+
+    .cc-cal-month {
+        font-size: 11pt;
+        font-weight: 700;
+        color: colors.$on_surface;
+    }
+
+    .cc-cal-day {
+        background-color: transparent;
+        color: colors.$on_surface;
+        border-radius: 999px;
+        font-size: 10pt;
+        font-weight: 500;
+        padding: 2px;
+
+        &:hover { background-color: colors.$surface_container_highest; }
+        &:active { background-color: rgba(colors.$primary, 0.18); }
+
+        &.other-month {
+            color: rgba(colors.$on_surface_variant, 0.55);
+        }
+
+        &.selected {
+            background-color: rgba(colors.$primary, 0.28);
+            color: colors.$on_surface;
+            font-weight: 700;
+        }
+
+        &.today {
+            background-color: colors.$primary;
+            color: colors.$on_primary;
+            font-weight: 800;
+        }
+    }
+
+    .cc-shortcut-btn {
+        background-color: transparent;
+        border-radius: 999px;
+        padding: 4px 2px;
+
+        &:hover { background-color: colors.$surface_container_highest; }
+        &:active { background-color: rgba(colors.$primary, 0.16); }
+    }
+
+    .cc-shortcut-icon {
+        font-size: 15pt;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-shortcut-label {
+        font-size: 8pt;
+        font-weight: 600;
+        color: colors.$on_surface_variant;
+    }
+
+    /* ---------- device lists (in detail popovers) ---------- */
+    .cc-list-title {
+        font-size: 9pt;
+        font-weight: 600;
+        color: colors.$on_surface_variant;
+    }
+
+    .cc-empty {
+        color: colors.$on_surface_variant;
+        font-size: 9.5pt;
+        padding: 4px 2px;
+    }
+
+    .cc-device-row {
+        background-color: colors.$surface_container;
+        border-radius: 12px;
+        padding: 6px 8px;
+    }
+
+    .cc-device-name {
+        font-size: 10pt;
+        font-weight: 500;
+        color: colors.$on_surface;
+    }
+
+    .cc-device-meta {
+        font-size: 8.5pt;
+        color: colors.$on_surface_variant;
+    }
+
+    /* ---------- icon tiles + edit panel ---------- */
+    .cc-icon-tile {
+        border-radius: 24px;
+        padding: 2px;
+        min-height: 54px;
+        min-width: 58px;
+        background-color: colors.$surface_container;
+
+        .m3-button-icon {
+            font-size: 19pt;
+            color: colors.$on_surface_variant;
+        }
+
+        &:hover {
+            background-color: colors.$surface_container_highest;
+            .m3-button-icon { color: colors.$primary; }
+        }
+
+        &.active {
+            background-color: colors.$primary;
+
+            .m3-button-icon { color: colors.$on_primary; }
+
+            &:hover { background-color: colors.$primary; }
+        }
+    }
+
+    .cc-edit-panel {
+        padding: 0px;
+        border-radius: 20px;
+
+        .cc-icon-tile { background-color: colors.$surface_container; }
+    }
+
+    .quick-sliders-container {
+        background-color: colors.$surface_container_low;
+        border-radius: 20px;
+        padding: 8px 12px;
+    }
+
+    /* Compact tiers for small logical workareas (e.g. 2x scaling):
+       applied from code based on the panel's logical height. */
+    &.cc-compact {
+        .cc-section { padding: 8px; }
+        .cc-notif-row { padding: 8px; }
+        .m3-slider { padding: 6px 10px; }
+        .cc-cal-dropdown { padding: 6px 8px; }
+    }
+
+    &.cc-compact-plus {
+        .cc-big-title { font-size: 10pt; }
+        .cc-tile-status { font-size: 8pt; }
+        .cc-icon-circle { padding: 5px; }
+        .cc-notif-row { padding: 6px 8px; }
+        .cc-section { padding: 6px; }
+    }
+}
+
+/* Compact sliders (audio tab + detail popovers).  The M3 slider look
+   only applies under .m3-slider; bare scales collapse to nothing. */
+.cc-slider {
+    scale {
+        padding: 0px;
+
+        trough {
+            background-color: colors.$secondary_container;
+            border-radius: 999px;
+            min-height: 8px;
+
+            highlight {
+                background-color: colors.$primary;
+                min-height: 8px;
+                border-radius: 999px;
+            }
+
+            slider {
+                background-color: colors.$primary;
+                min-height: 20px;
+                min-width: 20px;
+                border-radius: 999px;
+                margin: -6px 0px;
+            }
+        }
+    }
+}
+
+/* Small detail popovers opened from Control Centre tiles (right-click).
+   These are even smaller windows inside the panel, not dropdown lists
+   that stretch the panel. */
+.cc-detail-popover-window {
+    background-color: transparent;
+    border: unset;
+    box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.cc-detail-popover button,
+.cc-detail-popover button:focus {
+    outline: unset;
+}
+
+.cc-detail-popover {
+    background-color: colors.$surface_container_low;
+    color: colors.$on_surface;
+    border-radius: 20px;
+    padding: 10px;
+    box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.45);
+}
