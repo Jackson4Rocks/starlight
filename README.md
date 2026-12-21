@@ -16,7 +16,7 @@
 
 ## ✨ Overview
 
-**Starlight** is a sleek, modern desktop shell that brings **Material 3 Expressive (M3E)** design to your Wayland compositor. Designed specifically for Niri and Hyprland, Starlight provides a beautiful and functional interface built on the original Python-based **Ignis** framework (Ignis + Ignis GVC). This project is a heavily modified derivative of the original Exo Ignis implementation — it does **not** use AGS, Astal, Gnim, or GTK4.
+**Starlight** is a sleek, modern desktop shell that brings **Material 3 Expressive (M3E)** design to your Wayland compositor. Designed specifically for Niri and Hyprland, Starlight provides a beautiful and functional interface built on the original Python-based **Ignis** framework (Ignis + Ignis GVC). This project is a heavily modified derivative of the original Exo Ignis implementation — it does **not** use AGS, Astal, Gnim, or GTK4.  **ITS STILL A WORK IN PROGRESS AND WILL BE UPDATED IN THE MEANTIME. WHEN IT IS FINISHED, A PROPER INSTALL COMMAND WITH THE PROPER INSTALLER WILL BE ADDED**
 
 ### Key Features
 
