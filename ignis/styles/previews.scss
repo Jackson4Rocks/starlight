@@ -962,3 +962,13 @@
     font-size: 13px;
     font-weight: 600;
 }
+
+// Upstream ClockWidget "Locked" status pill (secondary-container, radius 12).
+.lockscreen-locked-pill {
+    background-color: #2e2733;
+    color: #e9e1f2;
+    border-radius: 12px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+}

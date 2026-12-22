@@ -1,0 +1,153 @@
+diff --git a/assets/example.conf b/assets/example.conf
+index c2d9f8b..519a0ab 100644
+--- a/assets/example.conf
++++ b/assets/example.conf
+@@ -67,6 +67,8 @@ input-field {
+     # dots_text_format = *
+     # dots_size = 0.4
+     dots_spacing = 0.3
++    # enable Starlight's varied Material 3 password indicators
++    # dots_shape_variation = 1
+ 
+     # uncomment to use an input indicator that does not show the password length (similar to swaylock's input indicator)
+     # hide_input = true
+diff --git a/src/config/ConfigManager.cpp b/src/config/ConfigManager.cpp
+index eafa8e1..52cb983 100644
+--- a/src/config/ConfigManager.cpp
++++ b/src/config/ConfigManager.cpp
+@@ -318,6 +318,7 @@ void CConfigManager::init() {
+     m_config.addSpecialConfigValue("input-field", "dots_center", Hyprlang::INT{1});
+     m_config.addSpecialConfigValue("input-field", "dots_spacing", Hyprlang::FLOAT{0.2});
+     m_config.addSpecialConfigValue("input-field", "dots_rounding", Hyprlang::INT{-1});
++    m_config.addSpecialConfigValue("input-field", "dots_shape_variation", Hyprlang::INT{0});
+     m_config.addSpecialConfigValue("input-field", "dots_text_format", Hyprlang::STRING{""});
+     m_config.addSpecialConfigValue("input-field", "fade_on_empty", Hyprlang::INT{1});
+     m_config.addSpecialConfigValue("input-field", "fade_timeout", Hyprlang::INT{2000});
+@@ -500,6 +501,7 @@ std::vector<CConfigManager::SWidgetConfig> CConfigManager::getWidgetConfigs() {
+                 {"dots_spacing", m_config.getSpecialConfigValue("input-field", "dots_spacing", k.c_str())},
+                 {"dots_center", m_config.getSpecialConfigValue("input-field", "dots_center", k.c_str())},
+                 {"dots_rounding", m_config.getSpecialConfigValue("input-field", "dots_rounding", k.c_str())},
++                {"dots_shape_variation", m_config.getSpecialConfigValue("input-field", "dots_shape_variation", k.c_str())},
+                 {"dots_text_format", m_config.getSpecialConfigValue("input-field", "dots_text_format", k.c_str())},
+                 {"fade_on_empty", m_config.getSpecialConfigValue("input-field", "fade_on_empty", k.c_str())},
+                 {"fade_timeout", m_config.getSpecialConfigValue("input-field", "fade_timeout", k.c_str())},
+diff --git a/src/renderer/widgets/PasswordInputField.cpp b/src/renderer/widgets/PasswordInputField.cpp
+index bd25f9c..4dfe6b0 100644
+--- a/src/renderer/widgets/PasswordInputField.cpp
++++ b/src/renderer/widgets/PasswordInputField.cpp
+@@ -43,6 +43,7 @@ void CPasswordInputField::configure(const std::unordered_map<std::string, std::a
+         dots.spacing             = std::any_cast<Hyprlang::FLOAT>(props.at("dots_spacing"));
+         dots.center              = std::any_cast<Hyprlang::INT>(props.at("dots_center"));
+         dots.rounding            = std::any_cast<Hyprlang::INT>(props.at("dots_rounding"));
++        dots.shapeVariation      = std::any_cast<Hyprlang::INT>(props.at("dots_shape_variation"));
+         dots.textFormat          = std::any_cast<Hyprlang::STRING>(props.at("dots_text_format"));
+         fadeOnEmpty              = std::any_cast<Hyprlang::INT>(props.at("fade_on_empty"));
+         fadeTimeoutMs            = std::any_cast<Hyprlang::INT>(props.at("fade_timeout"));
+@@ -173,6 +174,84 @@ void CPasswordInputField::updateDots() {
+         *dots.currentAmount = passwordLength;
+ }
+ 
++// Cycle in upstream dots-hyprland PasswordChars.qml order:
++// Clover4Leaf, Arrow, Pill, SoftBurst, Diamond, ClamShell, Pentagon.
++// renderRect has no polygon path, so each Material shape is approximated
++// with rotated/rounded rectangles of the dot box.
++static void renderExpressiveDot(const CBox& box, const CHyprColor& color, size_t index) {
++    const double DOTSIZE = std::min(box.w, box.h);
++
++    auto centeredSquare = [&](double frac) {
++        CBox sq = box;
++        sq.w *= frac;
++        sq.h *= frac;
++        sq.x += (DOTSIZE - sq.w) / 2.0;
++        sq.y += (DOTSIZE - sq.h) / 2.0;
++        return sq;
++    };
++
++    switch (index % 7) {
++        case 0: { // Clover4Leaf: four lobes around the centre
++            const double   LOBESIZE = DOTSIZE * 0.56;
++            const double   OFFSET   = DOTSIZE * 0.20;
++            const int      ROUND    = std::round(LOBESIZE / 2.0);
++            const Vector2D CENTER{box.x + box.w / 2.0, box.y + box.h / 2.0};
++            const Vector2D HALFLOBE{LOBESIZE / 2.0, LOBESIZE / 2.0};
++            for (const auto& direction : {Vector2D{0, -1}, Vector2D{1, 0}, Vector2D{0, 1}, Vector2D{-1, 0}}) {
++                const Vector2D offset = direction * OFFSET;
++                g_pRenderer->renderRect({CENTER + offset - HALFLOBE, {LOBESIZE, LOBESIZE}}, color, ROUND);
++            }
++            break;
++        }
++        case 1: { // Arrow: large rotated square
++            CBox arrow = centeredSquare(0.78);
++            arrow.rot  = M_PI / 4.0;
++            g_pRenderer->renderRect(arrow, color, 0);
++            break;
++        }
++        case 2: { // Pill: horizontal stadium
++            CBox pill = box;
++            pill.h *= 0.60;
++            pill.y += (DOTSIZE - pill.h) / 2.0;
++            g_pRenderer->renderRect(pill, color, std::round(pill.h / 2.0));
++            break;
++        }
++        case 3: { // SoftBurst: two overlaid squares read as an 8-point burst
++            g_pRenderer->renderRect(centeredSquare(0.72), color, std::round(DOTSIZE * 0.10));
++            CBox burst = centeredSquare(0.72);
++            burst.rot  = M_PI / 4.0;
++            g_pRenderer->renderRect(burst, color, std::round(DOTSIZE * 0.10));
++            break;
++        }
++        case 4: { // Diamond: smaller rotated square
++            CBox diamond = centeredSquare(0.62);
++            diamond.rot  = M_PI / 4.0;
++            g_pRenderer->renderRect(diamond, color, 0);
++            break;
++        }
++        case 5: { // ClamShell: low horizontal stadium (domed base)
++            CBox clam = box;
++            clam.h *= 0.58;
++            clam.y += DOTSIZE * 0.24;
++            g_pRenderer->renderRect(clam, color, std::round(clam.h / 2.0));
++            break;
++        }
++        default: { // Pentagon: body rect + rotated-square roof
++            CBox body = box;
++            body.x += DOTSIZE * 0.10;
++            body.y += DOTSIZE * 0.28;
++            body.w *= 0.80;
++            body.h *= 0.72;
++            g_pRenderer->renderRect(body, color, std::round(DOTSIZE * 0.12));
++            CBox roof = centeredSquare(0.52);
++            roof.y += DOTSIZE * 0.02;
++            roof.rot = M_PI / 4.0;
++            g_pRenderer->renderRect(roof, color, 0);
++            break;
++        }
++    }
++}
++
+ bool CPasswordInputField::draw(const SRenderData& data) {
+     if (firstRender || redrawShadow) {
+         firstRender  = false;
+@@ -293,7 +372,9 @@ bool CPasswordInputField::draw(const SRenderData& data) {
+                 }
+ 
+                 g_pRenderer->renderTexture(box, *dots.textAsset, fontCol.a, dots.rounding);
+-            } else
++            } else if (dots.shapeVariation)
++                renderExpressiveDot(box, fontCol, i);
++            else
+                 g_pRenderer->renderRect(box, fontCol, dots.rounding);
+ 
+             fontCol.a = DOTALPHA;
+diff --git a/src/renderer/widgets/PasswordInputField.hpp b/src/renderer/widgets/PasswordInputField.hpp
+index 62e8ed9..5a08951 100644
+--- a/src/renderer/widgets/PasswordInputField.hpp
++++ b/src/renderer/widgets/PasswordInputField.hpp
+@@ -64,6 +64,7 @@ class CPasswordInputField : public IWidget {
+     struct {
+         PHLANIMVAR<float> currentAmount;
+         bool              center         = false;
++        bool              shapeVariation = false;
+         float             size           = 0;
+         float             spacing        = 0;
+         int               rounding       = 0;

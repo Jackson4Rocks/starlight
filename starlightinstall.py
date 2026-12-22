@@ -960,6 +960,11 @@ class StarlightInstaller:
             if os.path.exists(asset_src) and not os.path.exists(asset_dest):
                 shutil.copy2(asset_src, asset_dest)
                 print(f"Copied branding asset {asset_name} -> {asset_dest}")
+        lockscreen_bg = os.path.join(
+            self.source_dir, "ignis", "assets", "lockscreen-background.png"
+        )
+        if os.path.exists(lockscreen_bg):
+            shutil.copy2(lockscreen_bg, os.path.join(assets_dest, "lockscreen-background.png"))
 
         preview_colors = os.path.join(
             self.source_dir, "stardefaults", "preview-colors.scss"
@@ -1060,6 +1065,11 @@ class StarlightInstaller:
             if os.path.exists(asset_src) and not os.path.exists(asset_dest):
                 shutil.copy2(asset_src, asset_dest)
                 print(f"{self.Colors.GREEN}Repaired branding asset: {asset_name}{self.Colors.ENDC}")
+        lockscreen_bg = os.path.join(
+            self.source_dir, "ignis", "assets", "lockscreen-background.png"
+        )
+        if os.path.exists(lockscreen_bg):
+            shutil.copy2(lockscreen_bg, os.path.join(assets_dest, "lockscreen-background.png"))
 
         # Ensure the Niri config exists.
         niri_dst = os.path.join(self.config_dir, "niri", "config.kdl")

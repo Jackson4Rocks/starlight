@@ -140,13 +140,14 @@ class UserSettings(OptionsManager):
 
         class LockScreen(OptionsGroup):
             clock_style: str = "expressive_analog"
+            # 100% = upstream CookieClock implicitSize (230 logical units).
             clock_size: int = 100
             font_family: str = "Rubik"
             font_weight: str = "bold"
             vertical_offset: int = 0
-            dimming: int = 60
-            blur_size: int = 15
-            blur_passes: int = 3
+            dimming: int = 0
+            blur_size: int = 0
+            blur_passes: int = 0
             show_date: bool = True
             show_weather: bool = False
             show_battery: bool = False
@@ -159,7 +160,7 @@ class UserSettings(OptionsManager):
             # Clock appearance
             show_clock: bool = True
             remember_clock_style: bool = True
-            use_24h: bool = False
+            use_24h: bool = True
             show_seconds: bool = False
             clock_position: str = "upper"
             accent_color: str = ""

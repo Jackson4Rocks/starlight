@@ -129,12 +129,10 @@ mockup.
 
 ## Known limitations (documented, not hidden)
 
-- **Password shape indicators**: hyprlock (the secure PAM +
-  ext-session-lock backend used on both Hyprland and Niri) renders
-  uniform dots per character; varied per-character shapes are not
-  supported by hyprlock/swaylock and cannot be done with an insecure
-  GTK overlay. The pill field is implemented in hyprlock; failed auth
-  leaves the session locked (hyprlock behaviour).
+- **Password shape indicators**: stock Hyprlock renders uniform dots.
+  Starlight's optional custom Hyprlock build adds repeating Material-
+  inspired shapes inside the native PAM + ext-session-lock input field;
+  it does not display password characters or use an overlay.
 - **Analog/Lumen lock clocks**: hyprlock has no analog face; those
   styles fall back to large digital time in the real lock screen
   (animated previews in Remix are real). All other styles map

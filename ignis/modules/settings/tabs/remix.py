@@ -566,11 +566,13 @@ class LockScreenCategory(widgets.Box):
                 widgets.Box(css_classes=["lockscreen-preview-inner"], height_request=280,
                             hexpand=True, halign="fill", child=[self.preview_widget]),
                 widgets.Label(
-                    label="The real lock screen uses hyprlock (PAM + ext-session-lock): blurred wallpaper, "
-                          "the selected clock, and a floating bottom bar with your session on the left, a pill "
-                          "password field in the centre (Enter or the arrow submits) and night/power/restart "
-                          "glyphs on the right. Analog faces are rendered by Starlight and refreshed while "
-                          "locked. Super+L locks when bound to lock-session.",
+                    label="The real lock screen uses hyprlock (PAM + ext-session-lock) and copies the "
+                          "end-4 illogical-impulse lock: bundled reference wallpaper, the selected clock "
+                          "(Expressive Analog is their CookieClock with date bubbles and the Locked pill), "
+                          "and the floating bottom toolbar group — account + keyboard-layout pill, centred "
+                          "password pill with its arrow confirm circle (Enter submits), night/power/restart "
+                          "pill and keyboard circle. Every setting here regenerates the real config "
+                          "immediately. Super+L locks when bound to lock-session.",
                     css_classes=["settings-row-description"], halign="start", wrap=True),
             ])
 
@@ -593,13 +595,13 @@ class LockScreenCategory(widgets.Box):
             on_change=lambda _, v: self._set_and_refresh("clock_size", int(v)))
         self.offset_spin = widgets.SpinButton(
             min=-300, max=300, value=int(settings.vertical_offset or 0), step=10, width_request=100,
-            on_change=lambda _, v: setattr(settings, "vertical_offset", int(v)))
+            on_change=lambda _, v: self._set_and_refresh("vertical_offset", int(v)))
         self.dimming_spin = widgets.SpinButton(
-            min=0, max=95, value=int(settings.dimming or 60), step=5, width_request=100,
-            on_change=lambda _, v: setattr(settings, "dimming", int(v)))
+            min=0, max=95, value=int(settings.dimming or 0), step=5, width_request=100,
+            on_change=lambda _, v: self._set_and_refresh("dimming", int(v)))
         self.blur_spin = widgets.SpinButton(
             min=0, max=8, value=int(settings.blur_passes or 0), step=1, width_request=100,
-            on_change=lambda _, v: setattr(settings, "blur_passes", int(v)))
+            on_change=lambda _, v: self._set_and_refresh("blur_passes", int(v)))
 
         def toggle_row(title, desc, attr):
             return SwitchRow(title=title, description=desc, active=getattr(settings, attr),
@@ -776,15 +778,13 @@ class LockScreenCategory(widgets.Box):
     def _on_font_changed(self, entry):
         value = entry.text.strip()
         if value:
-            user_settings.remix.lockscreen.font_family = value
-            self.preview_widget.clock._apply_typography()
+            self._set_and_refresh("font_family", value)
 
     def _on_weight_changed(self, *args):
         weights = ["thin", "light", "normal", "medium", "semibold", "bold", "extrabold"]
         idx = self.font_weight_combo.get_selected()
         if 0 <= idx < len(weights):
-            user_settings.remix.lockscreen.font_weight = weights[idx]
-            self.preview_widget.clock._apply_typography()
+            self._set_and_refresh("font_weight", weights[idx])
 
     def _select_style(self, style_id):
         style_id = lockscreen.normalize_style(style_id)

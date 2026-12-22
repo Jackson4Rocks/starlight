@@ -7,22 +7,36 @@ window as a fake lock screen and never leaves the session unlocked
 behind an overlay.
 
 `generate_hyprlock_config()` translates the Remix lock-screen settings
-into a hyprlock configuration recreating the reference composition as
-closely as hyprlock allows:
+into a hyprlock configuration recreating, copy-for-copy, the end-4
+dots-hyprland (illogical-impulse Quickshell) lock screen:
 
-* a blurred, dimmed wallpaper background,
-* a centred clock in the upper-middle of the screen (one of five
-  presets; the analog faces are rendered to a PNG by Starlight and
-  shown with hyprlock's `image` widget, refreshed while locked),
-* a floating bottom bar: session/user/keyboard-layout label at the
-  left, a pill-shaped password field in the centre (with an arrow
-  glyph at its right edge; Enter submits), and power/restart/night
-  glyphs at the right.
+* the bundled reference background (the end-4 wallpaper gradient) at
+  full brightness; the dynamic desktop wallpaper is used only if the
+  bundled asset is missing,
+* the centred CookieClock (MaterialCookie, 14 sides): a plum
+  primary-container face with full dial lines, the stacked HH/MM
+  time-indicator numerals, a filled pill hour hand (primary), a medium
+  minute hand (tertiary), the day pentagon + month pill date bubbles,
+  and the "Locked" status pill beneath it — one of five presets; the
+  analog faces are rendered to a PNG by Starlight and shown with
+  hyprlock's `image` widget, refreshed while locked, honouring the
+  font/size/24h/seconds/accent/position settings,
+* the floating bottom toolbar group (Toolbar, height 56, bottom margin
+  20): a left pill with account icon + username and keyboard icon +
+  layout code, the centred main pill holding the password field and its
+  filled primary confirm circle (arrow; Enter submits), and a right
+  pill with battery (when present), sleep, power and restart icons,
+  followed by the separate keyboard-layout circle.  Sizes here are
+  upstream logical units multiplied by the output scale, because
+  hyprlock widget units are buffer (physical) pixels.
 
 hyprlock has no clickable buttons, so the right-hand glyphs are visual
 indicators only — power actions remain in Starlight's Power Menu
 (Ctrl+Esc / Super+Esc by default) which is reachable again after
-unlocking.  Password dots are uniform (hyprlock limitation).
+unlocking.  Stock Hyprlock uses uniform password dots. The optional Starlight Hyprlock
+build retains PAM and ext-session-lock while varying each indicator's
+Material-inspired shape, in upstream PasswordChars order:
+clover, arrow, pill, soft burst, diamond, clam shell, pentagon.
 
 Session locking on suspend/lid/idle is wired to logind
 (PrepareForSleep) plus lid-state and logind idle-hint polling; see
@@ -50,6 +64,10 @@ WEATHER_CACHE = os.path.expanduser("~/.cache/starlight/weather.txt")
 HYPRLOCK_CONF = os.path.expanduser("~/.config/hypr/hyprlock.conf")
 HYPR_COLORS_CONF = os.path.expanduser("~/.config/hypr/colors.conf")
 CLOCK_IMAGE_PATH = os.path.expanduser("~/.cache/starlight/lock-clock.png")
+CUSTOM_HYPRLOCK_BIN = "starlight-hyprlock"
+LOCKSCREEN_BACKGROUND_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "assets", "lockscreen-background.png"
+)
 
 # ---------------------------------------------------------------------------
 # Clock presets
@@ -118,9 +136,46 @@ _BASE_SIZES = {
 
 _IMAGE_STYLES = ("expressive_analog", "minimal_analog", "hybrid")
 
-# Default expressive palette (overridable by the accent setting).
-_DEFAULT_FACE_RGBA = (0.52, 0.45, 0.78, 1.0)   # muted purple
-_DEFAULT_PEACH_RGBA = (0.91, 0.71, 0.60, 1.0)  # muted peach accent hand
+# Default expressive palette: the reference (dots-hyprland) plum scheme,
+# sampled from the reference lock screen.  `accent_color` overrides the
+# face (primary_container) and derives primary from it.
+def _hex_rgba(hexstr):
+    h = hexstr.lstrip("#")
+    return (int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0,
+            int(h[4:6], 16) / 255.0, 1.0)
+
+
+_PHOTO_PALETTE = {
+    "primary": _hex_rgba("#D9B0E8"),            # hour hand, password shapes
+    "primary_container": _hex_rgba("#5A3568"),  # cookie face
+    "secondary": _hex_rgba("#CBB8DC"),          # dial lines, second hand
+    "tertiary": _hex_rgba("#EFB7A5"),           # minute hand
+    "tertiary_container": _hex_rgba("#7A4638"),  # day bubble
+    "on_tertiary_container": _hex_rgba("#F6DCCB"),
+    "secondary_container": _hex_rgba("#2E2733"),  # month bubble, Locked pill
+    "on_secondary_container": _hex_rgba("#E9E1F2"),
+    "on_primary": _hex_rgba("#3B2547"),         # confirm-button arrow
+    "surface_container": _hex_rgba("#211D26"),  # toolbar pills
+    "layer1": _hex_rgba("#16131B"),             # password field inset
+    "on_surface_variant": _hex_rgba("#CFC8DA"),  # toolbar icons/text
+    "on_layer1": _hex_rgba("#E9E1F2"),
+    "error": _hex_rgba("#FFB4AB"),
+}
+
+
+def _mix(c1, c2, pct):
+    """Upstream ColorUtils.mix(c1, c2, pct): pct*c1 + (1-pct)*c2."""
+    return tuple(pct * a + (1 - pct) * b for a, b in zip(c1, c2))
+
+
+def _palette() -> dict:
+    """Reference palette, with the lockscreen accent setting applied."""
+    pal = dict(_PHOTO_PALETTE)
+    accent = parse_hex_rgba(getattr(_settings(), "accent_color", ""))
+    if accent is not None:
+        pal["primary_container"] = accent
+        pal["primary"] = _mix((1.0, 1.0, 1.0, 1.0), accent, 0.78)
+    return pal
 
 
 def normalize_style(style_id) -> str:
@@ -194,8 +249,7 @@ def _clock_scale(live: bool) -> float:
 
 
 def _face_rgba():
-    parsed = parse_hex_rgba(_settings().accent_color)
-    return parsed if parsed is not None else _DEFAULT_FACE_RGBA
+    return _palette()["primary_container"]
 
 
 def _face_bg_rgba():
@@ -278,7 +332,8 @@ def _keyboard_layout() -> str:
                     break
         except Exception:
             layout = ""
-    _keyboard_layout_cache = layout.upper() if layout else ""
+    # Upstream HyprlandXkb.currentLayoutCode is the xkb code ("us").
+    _keyboard_layout_cache = layout.lower() if layout else ""
     return _keyboard_layout_cache
 
 
@@ -317,7 +372,13 @@ def idle_seconds_from_hint(idle_since_us: int, now_s: float) -> float:
 
 
 def clock_position_offset(position: str) -> int:
-    return {"upper": 70, "center": 20, "lower": -70}.get(str(position or ""), 70)
+    """Logical-unit offset of the clock centre above screen centre.
+
+    "center" is the upstream locked column centring: the cookie centre
+    sits (status pill + spacing) / 2 above centre; "upper" (default,
+    the reference look) raises it further, like the reference photo.
+    """
+    return {"upper": 54, "center": 21, "lower": -30}.get(str(position or ""), 54)
 
 
 # ---------------------------------------------------------------------------
@@ -387,97 +448,275 @@ def _date_indicator_text(now):
     return time.strftime("%a %d %b", now)
 
 
-def draw_expressive_face(cr, width, height, now, settings, with_second=False):
-    """Scalloped purple face + ticks + digital numerals + two hands."""
-    cx, cy = width / 2, height / 2
-    # Leave headroom so the scallop bumps (+5.5%), the orange badge and
-    # the date pill below the face stay inside the canvas.
-    radius = min(width, height) * 0.41
-    face = _face_rgba()
-    # Soft depth: slightly offset darker scalloped shadow.
-    for dx, dy, color in ((0, 6, (0.0, 0.0, 0.0, 0.28)),):
-        cr.set_source_rgba(*color)
-        cr.new_path()
-        steps = 144
-        for i in range(steps + 1):
-            theta = i * 2 * math.pi / steps
-            r = radius * (1 + 0.055 * math.cos(12 * theta))
-            x, y = cx + dx + r * math.cos(theta), cy + dy + r * math.sin(theta)
-            if i == 0:
-                cr.move_to(x, y)
-            else:
-                cr.line_to(x, y)
-        cr.close_path()
-        cr.fill()
-    cr.set_source_rgba(*face)
+# ---------------------------------------------------------------------------
+# Upstream CookieClock geometry (dots-hyprland, copied values)
+# ---------------------------------------------------------------------------
+# CookieClock.qml: implicitSize 230; Config defaults sides=14,
+# dialNumberStyle="full", hourHandStyle="fill", minuteHandStyle="medium",
+# secondHandStyle="dot", dateStyle="bubble", timeIndicators=true,
+# hourMarks=false, useSineCookie=false -> MaterialCookie:
+# RoundedPolygon.star(14, 1, 0.8, CornerRounding(1.5/14)), rotated 30deg,
+# normalized.  BubbleDate: 64px pentagon (day) / pill (month), 30px black
+# text.  TimeColumn: 68px bold numerals (26px AM/PM), spacing -16.
+
+_COOKIE = 230.0            # CookieClock.implicitSize (logical units)
+_BUBBLE = 64.0             # DateIndicator.dateSquareSize
+_CANVAS = _COOKIE + _BUBBLE  # 294: bubbles protrude 32 units past the face
+
+_cookie_star_cache = None
+
+
+def _rounded_polygon_path(cr, pts, radius, sample_arcs=True):
+    """Trace a polygon with Material corner rounding (smoothing=0).
+
+    Port of RoundedCorner.getCubics with CornerRounding(radius): each
+    corner is cut by `radius * (1+cosA)/sinA` along both edges (scaled
+    down proportionally when adjacent corners would overlap a side)
+    and replaced by the circular arc of that radius tangent to both
+    edges.  `pts` are (x, y) in the target coordinate space; `radius`
+    is in the same units.
+    """
+    n = len(pts)
+    if n < 3:
+        return
+    expected = []
+    dirs = []
+    for i in range(n):
+        p0, p1, p2 = pts[i - 1], pts[i], pts[(i + 1) % n]
+        v1 = (p0[0] - p1[0], p0[1] - p1[1])
+        v2 = (p2[0] - p1[0], p2[1] - p1[1])
+        l1 = math.hypot(*v1) or 1.0
+        l2 = math.hypot(*v2) or 1.0
+        d1 = (v1[0] / l1, v1[1] / l1)
+        d2 = (v2[0] / l2, v2[1] / l2)
+        dirs.append((d1, d2))
+        cosang = max(-1.0, min(1.0, d1[0] * d2[0] + d1[1] * d2[1]))
+        sinang = math.sqrt(max(0.0, 1.0 - cosang * cosang))
+        expected.append(radius * (1.0 + cosang) / sinang if sinang > 1e-3 else 0.0)
+    ratios = []
+    for i in range(n):
+        side = math.hypot(pts[(i + 1) % n][0] - pts[i][0], pts[(i + 1) % n][1] - pts[i][1])
+        total = expected[i] + expected[(i + 1) % n]
+        ratios.append(side / total if total > side else 1.0)
+    corners = []
+    for i in range(n):
+        p1 = pts[i]
+        d1, d2 = dirs[i]
+        cut = min(expected[i] * ratios[i - 1], expected[i] * ratios[i], expected[i])
+        if cut <= 1e-6 or radius <= 1e-6:
+            corners.append((p1, None, 0.0, p1))
+            continue
+        r_act = radius * cut / expected[i]
+        bis = (d1[0] + d2[0], d1[1] + d2[1])
+        bl = math.hypot(*bis)
+        bis = (bis[0] / bl, bis[1] / bl) if bl > 1e-9 else d1
+        cdist = math.hypot(r_act, cut)
+        center = (p1[0] + bis[0] * cdist, p1[1] + bis[1] * cdist)
+        t0 = (p1[0] + d1[0] * cut, p1[1] + d1[1] * cut)
+        t1 = (p1[0] + d2[0] * cut, p1[1] + d2[1] * cut)
+        corners.append((t0, center, r_act, t1))
     cr.new_path()
-    steps = 144
-    for i in range(steps + 1):
-        theta = i * 2 * math.pi / steps
-        r = radius * (1 + 0.055 * math.cos(12 * theta))
-        x, y = cx + r * math.cos(theta), cy + r * math.sin(theta)
-        if i == 0:
-            cr.move_to(x, y)
+    cr.move_to(*corners[0][3])
+    for i in range(n):
+        nxt = corners[(i + 1) % n]
+        cr.line_to(*nxt[0])
+        t0, center, r_act, t1 = nxt
+        if center is not None and r_act > 0:
+            a0 = math.atan2(t0[1] - center[1], t0[0] - center[0])
+            a1 = math.atan2(t1[1] - center[1], t1[0] - center[0])
+            amid = math.atan2(pts[(i + 1) % n][1] - center[1], pts[(i + 1) % n][0] - center[0])
+            # Walk from a0 to a1 through amid (the corner side).
+            while amid < a0:
+                amid += 2 * math.pi
+            while a1 < a0:
+                a1 += 2 * math.pi
+            if amid <= a1:
+                total, steps = a1 - a0, 10
+            else:
+                total, steps = a1 - a0 - 2 * math.pi, 10
+            for s_i in range(1, steps + 1):
+                a = a0 + total * s_i / steps
+                cr.line_to(center[0] + r_act * math.cos(a), center[1] + r_act * math.sin(a))
         else:
-            cr.line_to(x, y)
+            cr.line_to(*t1)
     cr.close_path()
-    cr.fill()
-    # Radial tick marks.
-    _draw_ticks(cr, cx, cy, radius * 0.94, (1.0, 1.0, 1.0, 0.55))
-    # Digital numerals inside the face, reference layout: large hour
-    # upper-centre, smaller minutes at the bottom-right.
+
+
+def _cookie_star():
+    """(points, corner_radius) of MaterialCookie(14), normalized to [0,1]^2."""
+    global _cookie_star_cache
+    if _cookie_star_cache is not None:
+        return _cookie_star_cache
+    sides, inner, rot = 14, 0.8, math.radians(30)
+    raw = []
+    for i in range(sides):
+        a = rot + 2 * math.pi * i / sides
+        raw.append((math.cos(a), math.sin(a)))
+        a2 = rot + math.pi * (2 * i + 1) / sides
+        raw.append((inner * math.cos(a2), inner * math.sin(a2)))
+    radius_raw = 1.5 / sides
+    # Bounds of the rounded shape (sampled), as in RoundedPolygon cubics.
+    import cairo as _cairo  # noqa: F401  (only for the type of `cr`)
+    surf = _cairo.ImageSurface(_cairo.FORMAT_ARGB32, 4, 4)
+    probe = _cairo.Context(surf)
+    _rounded_polygon_path(probe, raw, radius_raw)
+    sampled = []
+    # Rebuild the same outline as points by stroking the probe path.
+    path = probe.copy_path()
+    for seg in path:
+        if seg[0] == _cairo.PATH_MOVE_TO or seg[0] == _cairo.PATH_LINE_TO:
+            sampled.append(tuple(seg[1]))
+        elif seg[0] == _cairo.PATH_CURVE_TO:
+            sampled.append((seg[1][4], seg[1][5]))
+        elif seg[0] == _cairo.PATH_CLOSE_PATH:
+            break
+    xs = [p[0] for p in sampled] or [p[0] for p in raw]
+    ys = [p[1] for p in sampled] or [p[1] for p in raw]
+    minx, maxx, miny, maxy = min(xs), max(xs), min(ys), max(ys)
+    side = max(maxx - minx, maxy - miny) or 1.0
+    offx = (side - (maxx - minx)) / 2 - minx
+    offy = (side - (maxy - miny)) / 2 - miny
+    pts = [((x + offx) / side, (y + offy) / side) for x, y in raw]
+    _cookie_star_cache = (pts, radius_raw / side)
+    return _cookie_star_cache
+
+
+def _pentagon_points():
+    """MaterialShape.Pentagon vertices, normalized to [0,1]^2."""
+    raw = [(0.828, 0.970), (0.172, 0.970), (-0.030, 0.365), (0.500, -0.009), (1.030, 0.365)]
+    minx, maxx = min(p[0] for p in raw), max(p[0] for p in raw)
+    miny, maxy = min(p[1] for p in raw), max(p[1] for p in raw)
+    side = max(maxx - minx, maxy - miny)
+    offx = (side - (maxx - minx)) / 2 - minx
+    offy = (side - (maxy - miny)) / 2 - miny
+    return [((x + offx) / side, (y + offy) / side) for x, y in raw]
+
+
+def _pill_segment(cr, x0, y0, x1, y1, width, color):
+    """Filled pill (stadium) between two outer endpoints, like the QML
+    Rectangle { radius: height/2 } hands/dial lines."""
+    dx, dy = x1 - x0, y1 - y0
+    length = math.hypot(dx, dy)
+    cr.set_source_rgba(*color)
+    cr.set_line_width(width)
+    cr.set_line_cap(1)  # ROUND
+    if length <= width:
+        cr.move_to((x0 + x1) / 2, (y0 + y1) / 2)
+        cr.line_to((x0 + x1) / 2 + 0.01, (y0 + y1) / 2)
+    else:
+        inset = width / 2
+        ux, uy = dx / length, dy / length
+        cr.move_to(x0 + ux * inset, y0 + uy * inset)
+        cr.line_to(x1 - ux * inset, y1 - uy * inset)
+    cr.stroke()
+
+
+def draw_expressive_face(cr, width, height, now, settings, with_second=False):
+    """Upstream CookieClock face (see geometry notes above)."""
+    pal = _palette()
     s = settings
     family = s.font_family or "Rubik"
-    if s.use_24h:
-        hour_text = f"{now.tm_hour:02d}"
-        minute_text = f"{now.tm_min:02d}"
-    else:
-        hour_text = str(((now.tm_hour + 11) % 12) + 1)
-        minute_text = f"{now.tm_min:02d} {'AM' if now.tm_hour < 12 else 'PM'}"
-    if s.show_seconds:
-        minute_text += f":{now.tm_sec:02d}"
-    _draw_centered_text(cr, cx, cy - radius * 0.34, hour_text, radius * 0.42,
-                        (1.0, 1.0, 1.0, 0.96), family=family)
-    _draw_centered_text(cr, cx + radius * 0.34, cy + radius * 0.38, minute_text,
-                        radius * (0.17 if len(minute_text) > 2 else 0.20),
-                        (1.0, 1.0, 1.0, 0.95), family=family)
-    # Two contrasting hands (peach hour, white minute).
-    _draw_hands(cr, cx, cy, radius * 0.92, now,
-                _DEFAULT_PEACH_RGBA, (1.0, 1.0, 1.0, 0.95), with_second=with_second)
-    # Orange badge floating at the upper-left edge (battery % when a
-    # battery is present, otherwise the day of the month).
-    pct = read_battery_percent()
-    badge_text = str(pct) if pct is not None else str(now.tm_mday)
-    badge_x, badge_y = cx - radius * 0.84, cy - radius * 0.64
-    cr.save()
-    cr.translate(badge_x, badge_y)
-    cr.rotate(-0.18)
-    cr.set_font_size(radius * 0.17)
-    bext = cr.text_extents(badge_text)
-    bw, bh = bext.width + 18, radius * 0.26
-    cr.set_source_rgba(0.94, 0.52, 0.14, 0.95)
-    _rounded_rect(cr, -bw / 2, -bh / 2, bw, bh, bh / 2)
+    u = min(width, height) / _CANVAS
+    ox = (width - _CANVAS * u) / 2
+    oy = (height - _CANVAS * u) / 2
+
+    def P(x, y):
+        return (ox + x * u, oy + y * u)
+
+    cx, cy = P(_CANVAS / 2, _CANVAS / 2)
+    face = pal["primary_container"]
+    star_pts, star_radius = _cookie_star()
+
+    def star_path(grow=1.0, dy=0.0):
+        size = _COOKIE * u * grow
+        pts = [(cx + (px - 0.5) * size, cy + (py - 0.5) * size + dy * u)
+               for px, py in star_pts]
+        _rounded_polygon_path(cr, pts, star_radius * size)
+
+    # Soft drop shadow (StyledDropShadow, radius 8): layered offsets.
+    for grow, dy, alpha in ((1.055, 10.0, 0.05), (1.028, 7.0, 0.09), (1.0, 4.5, 0.16)):
+        cr.set_source_rgba(0.0, 0.0, 0.0, alpha)
+        star_path(grow, dy)
+        cr.fill()
+    # Face.
+    cr.set_source_rgba(*face)
+    star_path()
     cr.fill()
-    _draw_centered_text(cr, 0, 0, badge_text, radius * 0.17,
-                        (1.0, 1.0, 1.0, 0.98), family=family)
-    cr.restore()
-    # Floating date indicator below the face.
-    style = str(getattr(s, "date_indicator_style", "pill") or "pill")
-    if getattr(s, "show_date", True) and style != "none":
-        label = _date_indicator_text(now)
-        pill_y = cy + radius * 1.12
-        if style == "pill":
-            cr.set_font_size(radius * 0.115)
-            ext = cr.text_extents(label)
-            pw, ph = ext.width + 28, radius * 0.115 + 20
-            cr.set_source_rgba(0.05, 0.05, 0.09, 0.55)
-            _rounded_rect(cr, cx - pw / 2, pill_y - ph / 2, pw, ph, ph / 2)
-            cr.fill()
-            _draw_centered_text(cr, cx, pill_y, label, radius * 0.115,
-                                (1.0, 1.0, 1.0, 0.95), family=family, weight="normal")
+    # Dial lines ("full"): 12 hour lines (18x4) + 60 minute lines (7x2),
+    # starting 10 units in from the cookie edge (MinuteMarks/Lines.qml).
+    dial_color = _mix(pal["secondary"], face, 0.15)
+    for i in range(60):
+        ang = math.pi + i * math.pi / 30.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        if i % 5 == 0:
+            r0, r1, wdt = 105.0, 87.0, 4.0
         else:
-            _draw_centered_text(cr, cx, pill_y, label, radius * 0.115,
-                                (1.0, 1.0, 1.0, 0.85), family=family, weight="normal")
+            r0, r1, wdt = 105.0, 98.0, 2.0
+        _pill_segment(cr, cx + r0 * u * ca, cy + r0 * u * sa,
+                      cx + r1 * u * ca, cy + r1 * u * sa, wdt * u, dial_color)
+    # Time-indicator numerals (TimeColumn): stacked HH/MM(/SS/AMPM),
+    # 68px bold (26px AM/PM), spacing -16, behind the hands.
+    if s.use_24h:
+        rows = [(f"{now.tm_hour:02d}", 68.0), (f"{now.tm_min:02d}", 68.0)]
+        if s.show_seconds:
+            rows.append((f"{now.tm_sec:02d}", 68.0))
+    else:
+        rows = [(f"{((now.tm_hour + 11) % 12) + 1:02d}", 68.0), (f"{now.tm_min:02d}", 68.0)]
+        if s.show_seconds:
+            rows.append((f"{now.tm_sec:02d}", 68.0))
+        rows.append(("AM" if now.tm_hour < 12 else "PM", 26.0))
+    num_color = _mix(pal["primary"], face, 0.55)
+    total_h = (sum(sz for _t, sz in rows) - 16.0 * (len(rows) - 1)) * u
+    y_cur = cy - total_h / 2
+    for text, sz in rows:
+        _draw_centered_text(cr, cx, y_cur + sz * u / 2, text, sz * u,
+                            num_color, family=family)
+        y_cur += (sz - 16.0) * u
+    # Minute hand ("medium": 95 long, 12 wide, tertiary) — z above numbers.
+    min_ang = math.radians(6 * now.tm_min - 90)
+    mdx, mdy = math.cos(min_ang), math.sin(min_ang)
+    _pill_segment(cr, cx - 6 * u * mdx, cy - 6 * u * mdy,
+                  cx + 89 * u * mdx, cy + 89 * u * mdy, 12 * u, pal["tertiary"])
+    # Hour hand ("fill": 72 long, 20 wide, primary).
+    hour_a = math.radians(30 * ((now.tm_hour % 12) + now.tm_min / 60.0) - 90)
+    hdx, hdy = math.cos(hour_a), math.sin(hour_a)
+    _pill_segment(cr, cx - 10 * u * hdx, cy - 10 * u * hdy,
+                  cx + 62 * u * hdx, cy + 62 * u * hdy, 20 * u, pal["primary"])
+    # Second hand ("dot": 20px dot 75 units out, secondary).
+    if with_second:
+        sec_ang = math.radians(6 * now.tm_sec - 90)
+        sx, sy = cx + 75 * u * math.cos(sec_ang), cy + 75 * u * math.sin(sec_ang)
+        cr.set_source_rgba(*pal["secondary"])
+        cr.arc(sx, sy, 10 * u, 0, 2 * math.pi)
+        cr.fill()
+    # Centre dot (6px, face colour for the medium minute hand).
+    cr.set_source_rgba(*face)
+    cr.arc(cx, cy, 3 * u, 0, 2 * math.pi)
+    cr.fill()
+    # Date indicator.
+    style = str(getattr(s, "date_indicator_style", "pill") or "pill")
+    if getattr(s, "show_date", True) and style == "pill":
+        # Day bubble: pentagon at the cookie's top-left corner, day number.
+        dbx, dby = P(32 + 32, 32 + 32)
+        bsize = _BUBBLE * u
+        pts = [(dbx + (px - 0.5) * bsize, dby + (py - 0.5) * bsize)
+               for px, py in _pentagon_points()]
+        cr.set_source_rgba(*pal["tertiary_container"])
+        _rounded_polygon_path(cr, pts, 0.16 * bsize)
+        cr.fill()
+        _draw_centered_text(cr, dbx, dby, str(now.tm_mday), 30 * u,
+                            pal["on_tertiary_container"], family=family)
+        # Month bubble: pill at the bottom-right corner, MM month number.
+        mbx, mby = P(32 + 198, 32 + 198)
+        cr.set_source_rgba(*pal["secondary_container"])
+        _rounded_rect(cr, mbx - 32 * u, mby - 20 * u, 64 * u, 40 * u, 20 * u)
+        cr.fill()
+        _draw_centered_text(cr, mbx, mby, f"{now.tm_mon:02d}", 30 * u,
+                            pal["on_secondary_container"], family=family)
+    elif getattr(s, "show_date", True) and style == "text":
+        _draw_centered_text(cr, cx, cy + 128 * u, _date_indicator_text(now),
+                            22 * u, pal["on_secondary_container"],
+                            family=family, weight="normal")
 
 
 def draw_minimal_face(cr, width, height, now, settings, with_digital=False):
@@ -515,7 +754,7 @@ def generate_clock_image(path: str = CLOCK_IMAGE_PATH, style_id: str | None = No
         import cairo
     except Exception:
         return False
-    size = 720
+    size = 882  # 294 logical canvas units at 3x supersampling
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
     cr = cairo.Context(surface)
     cr.set_line_cap(1)
@@ -570,7 +809,7 @@ class LockScreenClock(widgets.Box):
 
     def _build_clock(self):
         self._clear()
-        for attr in ("time_label", "date_label", "hours_label", "minutes_label",
+        for attr in ("time_label", "date_label", "locked_label", "hours_label", "minutes_label",
                      "weather_label", "battery_label", "info_label", "canvas"):
             if hasattr(self, attr):
                 delattr(self, attr)
@@ -599,7 +838,16 @@ class LockScreenClock(widgets.Box):
                     css_classes=["lockscreen-clock", f"{s}-time"], halign="center")
                 self.append(self.time_label)
 
-        if settings.show_date and str(getattr(settings, "date_indicator_style", "pill")) != "none":
+        if s == "expressive_analog":
+            # The canvas carries the date bubbles; beneath it the real
+            # lock screen shows the upstream "Locked" status pill.
+            if settings.show_clock:
+                self.locked_label = widgets.Label(
+                    label="Locked",
+                    css_classes=["lockscreen-clock", "lockscreen-locked-pill"],
+                    halign="center")
+                self.append(self.locked_label)
+        elif settings.show_date and str(getattr(settings, "date_indicator_style", "pill")) != "none":
             cls = "lockscreen-date-pill" if str(settings.date_indicator_style) == "pill" else f"{s}-date"
             self.date_label = widgets.Label(css_classes=["lockscreen-clock", cls], halign="center")
             self.append(self.date_label)
@@ -793,115 +1041,317 @@ def _label(text, size, y, x=0, family=None, update=None, halign="center", valign
     )
 
 
-def _render_bottom_bar_images() -> dict[str, str]:
-    """Render the reference bottom bar's pill backgrounds + icon glyphs.
+_BAR_SS = 3  # supersampling for bar PNGs (logical units -> device px)
 
-    hyprlock labels cannot have backgrounds, so the right-hand segment
-    pill, the keyboard circle and the submit circle are drawn here as
-    PNGs (icons drawn vectorially with cairo) and shown as images.
-    Returns {kind: path} for whichever rendered successfully.
+
+def _bar_surface(cr, w, h):
+    cr.scale(_BAR_SS, _BAR_SS)
+
+
+def _draw_text_left(cr, x, cy, text, size, color, family, weight="normal"):
+    cr.set_source_rgba(*color)
+    cr.select_font_face(family, 0, 1 if weight == "bold" else 0)
+    cr.set_font_size(size)
+    extents = cr.text_extents(text)
+    cr.move_to(x - extents.x_bearing, cy - extents.height / 2 - extents.y_bearing)
+    cr.show_text(text)
+
+
+def _text_width(cr, text, size, family, weight="normal"):
+    cr.select_font_face(family, 0, 1 if weight == "bold" else 0)
+    cr.set_font_size(size)
+    return cr.text_extents(text).width
+
+
+def _pill_fill(cr, w, h, color, radius=None):
+    """Toolbar pill background with its soft rectangular shadow."""
+    radius = h / 2 if radius is None else radius
+    for grow, dy, alpha in ((1.0, 2.5, 0.22), (1.0, 1.0, 0.12)):
+        cr.set_source_rgba(0.0, 0.0, 0.0, alpha)
+        _rounded_rect(cr, 0, dy, w, h, radius)
+        cr.fill()
+    cr.set_source_rgba(*color)
+    _rounded_rect(cr, 0, 0, w, h, radius)
+    cr.fill()
+
+
+def _icon_account(cr, cx, cy, color, bg):
+    cr.set_source_rgba(*color)
+    cr.arc(cx, cy, 11, 0, 2 * math.pi)
+    cr.fill()
+    cr.save()
+    cr.arc(cx, cy, 11, 0, 2 * math.pi)
+    cr.clip()
+    cr.set_source_rgba(*bg)
+    cr.arc(cx, cy - 3.4, 3.5, 0, 2 * math.pi)
+    cr.fill()
+    cr.arc(cx, cy + 9.5, 5.6, math.pi, 2 * math.pi)
+    cr.fill()
+    cr.restore()
+
+
+def _icon_keyboard(cr, cx, cy, color, w=24.0):
+    h = w * 2 / 3
+    cr.set_source_rgba(*color)
+    cr.set_line_width(2.0)
+    _rounded_rect(cr, cx - w / 2, cy - h / 2, w, h, 3.5)
+    cr.stroke()
+    for row, yy in enumerate((cy - h / 2 + 4.2, cy - h / 2 + 8.0)):
+        for xx in (cx - w / 2 + 4.5, cx - w / 2 + 9.5, cx - w / 2 + 14.5, cx + w / 2 - 4.5):
+            if row == 1 and xx == cx + w / 2 - 4.5:
+                continue
+            cr.arc(xx, yy, 1.15, 0, 2 * math.pi)
+            cr.fill()
+    _rounded_rect(cr, cx - 5.5, cy + h / 2 - 4.6, 11, 2.2, 1.1)
+    cr.fill()
+
+
+def _icon_moon(cr, cx, cy, color):
+    cr.set_source_rgba(*color)
+    cr.arc(cx, cy, 10, 0, 2 * math.pi)
+    cr.fill()
+    cr.set_operator(9)  # OPERATOR_DEST_OUT
+    cr.arc(cx + 4.5, cy - 3.5, 8.6, 0, 2 * math.pi)
+    cr.fill()
+    cr.set_operator(2)  # OPERATOR_OVER
+
+
+def _icon_power(cr, cx, cy, color):
+    cr.set_source_rgba(*color)
+    cr.set_line_width(3.0)
+    cr.set_line_cap(1)
+    cr.arc(cx, cy + 1, 9.5, -math.pi / 2 + 0.65, -math.pi / 2 - 0.65 + 2 * math.pi)
+    cr.stroke()
+    cr.move_to(cx, cy - 10.5)
+    cr.line_to(cx, cy - 2.5)
+    cr.stroke()
+
+
+def _icon_restart(cr, cx, cy, color):
+    cr.set_source_rgba(*color)
+    cr.set_line_width(3.0)
+    cr.set_line_cap(1)
+    cr.arc(cx, cy, 9.5, -0.55, 4.65)
+    cr.stroke()
+    cr.new_path()
+    cr.move_to(cx + 5.5, cy - 11.5)
+    cr.line_to(cx + 12.0, cy - 10.5)
+    cr.line_to(cx + 7.5, cy - 4.5)
+    cr.close_path()
+    cr.fill()
+
+
+def _icon_lock(cr, cx, cy, color):
+    cr.set_source_rgba(*color)
+    cr.set_line_width(3.0)
+    cr.set_line_cap(1)
+    cr.arc(cx, cy - 1.5, 5.5, math.pi, 2 * math.pi)
+    cr.stroke()
+    _rounded_rect(cr, cx - 6.5, cy - 1.5, 13, 11, 2.5)
+    cr.fill()
+
+
+def _icon_battery(cr, cx, cy, color, pct):
+    cr.set_source_rgba(*color)
+    cr.set_line_width(2.0)
+    _rounded_rect(cr, cx - 10, cy - 5.25, 20, 10.5, 3.0)
+    cr.stroke()
+    _rounded_rect(cr, cx + 10.8, cy - 2.4, 2.2, 4.8, 1.1)
+    cr.fill()
+    fill_w = max(0.0, min(100.0, pct)) / 100.0 * 13.5
+    if fill_w > 2:
+        _rounded_rect(cr, cx - 7.8, cy - 3.0, fill_w, 6.0, 1.8)
+        cr.fill()
+
+
+def _icon_bolt(cr, cx, cy, color):
+    cr.set_source_rgba(*color)
+    cr.new_path()
+    for i, (dx, dy) in enumerate(((-2.5, -10.5), (6.0, -10.5), (1.5, -1.0),
+                                  (6.5, -1.0), (-4.5, 10.5), (-0.5, 1.0), (-6.0, 1.0))):
+        if i == 0:
+            cr.move_to(cx + dx, cy + dy)
+        else:
+            cr.line_to(cx + dx, cy + dy)
+    cr.close_path()
+    cr.fill()
+
+
+def _icon_arrow_right(cr, cx, cy, color):
+    cr.set_source_rgba(*color)
+    cr.set_line_width(3.2)
+    cr.set_line_cap(1)
+    cr.set_line_join(1)
+    cr.move_to(cx - 9, cy)
+    cr.line_to(cx + 7, cy)
+    cr.stroke()
+    cr.move_to(cx + 2, cy - 6)
+    cr.line_to(cx + 9.5, cy)
+    cr.line_to(cx + 2, cy + 6)
+    cr.stroke()
+
+
+def _battery_charging() -> bool:
+    for path in sorted(glob.glob("/sys/class/power_supply/BAT*/status")):
+        try:
+            with open(path) as f:
+                return f.read().strip().lower() == "charging"
+        except OSError:
+            continue
+    return False
+
+
+def _render_lock_bar_images() -> dict:
+    """Render the upstream lock-screen toolbar pills as PNGs.
+
+    hyprlock labels/fields cannot draw the Toolbar backgrounds or
+    icons, so each pill (Toolbar: surface-container, radius full,
+    padding 8, height 56) is drawn here at 3x with cairo, in upstream
+    logical units.  Returns {kind: (path, width, height)} with the
+    logical size, so the caller can place the group exactly like
+    LockSurface.qml: left pill 10 left of the centred main pill, right
+    pill 10 right of it, keyboard circle 10 right of that, all with
+    their bottoms 20 above the screen bottom.
     """
     try:
         import cairo
     except Exception:
         return {}
-    out: dict[str, str] = {}
+    pal = _palette()
+    settings = _settings()
+    family = settings.font_family or "Rubik"
+    surface_c = pal["surface_container"]
+    on_variant = pal["on_surface_variant"]
+    out: dict[str, tuple] = {}
     cache_dir = os.path.expanduser("~/.cache/starlight")
-    dark = (0.03, 0.03, 0.06, 0.85)
-    edge = (1.0, 1.0, 1.0, 0.35)
-    ink = (1.0, 1.0, 1.0, 0.92)
 
-    def _save(surface, name):
+    def _new(w, h):
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32,
+                                  max(1, int(round(w * _BAR_SS))),
+                                  max(1, int(round(h * _BAR_SS))))
+        cr = cairo.Context(surf)
+        cr.scale(_BAR_SS, _BAR_SS)
+        return surf, cr
+
+    def _save(surf, name, w, h):
         path = os.path.join(cache_dir, name)
         os.makedirs(cache_dir, exist_ok=True)
         tmp = path + ".tmp"
-        surface.write_to_png(tmp)
+        surf.write_to_png(tmp)
         os.replace(tmp, path)
-        return path
+        key = name[len("lock-"):] if name.startswith("lock-") else name
+        out[key.rsplit(".", 1)[0]] = (path, float(w), float(h))
 
+    def _probe():
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 4, 4)
+        return cairo.Context(surf)
+
+    # Main toolbar backing pill (password field + confirm sit on top).
     try:
-        # Right-hand segmented pill: night | power | restart (450x138 @3x).
-        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 450, 138)
-        cr = cairo.Context(surf)
-        _rounded_rect(cr, 3, 3, 444, 132, 66)
-        cr.set_source_rgba(*dark)
-        cr.fill_preserve()
-        cr.set_source_rgba(*edge)
-        cr.set_line_width(3)
-        cr.stroke()
-        # Moon (crescent via destination-out bite).
-        cr.set_source_rgba(*ink)
-        cr.arc(75, 69, 30, 0, 2 * math.pi)
-        cr.fill()
-        cr.set_operator(cairo.OPERATOR_DESTINATION_OUT)
-        cr.arc(90, 60, 25, 0, 2 * math.pi)
-        cr.fill()
-        cr.set_operator(cairo.OPERATOR_SOURCE_OVER)
-        cr.set_source_rgba(*ink)
-        # Power: arc gap at top + stem.
-        cr.set_line_width(9)
-        cr.set_line_cap(1)
-        cr.arc(225, 69, 30, -math.pi / 2 + 0.65, -math.pi / 2 - 0.65 + 2 * math.pi)
-        cr.stroke()
-        cr.move_to(225, 36)
-        cr.line_to(225, 62)
-        cr.stroke()
-        # Restart: arc + arrowhead.
-        cr.arc(375, 69, 30, -0.55, 4.65)
-        cr.stroke()
-        cr.new_path()
-        cr.move_to(371, 38)
-        cr.line_to(399, 35)
-        cr.line_to(375, 54)
-        cr.close_path()
-        cr.fill()
-        out["segment"] = _save(surf, "lock-right-segment.png")
+        surf, cr = _new(260, 56)
+        _pill_fill(cr, 260, 56, surface_c)
+        _save(surf, "lock-mainbar.png", 260, 56)
     except Exception:
         pass
 
+    # Confirm button: filled 40px primary circle, on-primary arrow.
     try:
-        # Keyboard circle button (120x120 @3x of 40px).
-        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 120, 120)
-        cr = cairo.Context(surf)
-        cr.set_source_rgba(*dark)
-        cr.arc(60, 60, 56, 0, 2 * math.pi)
-        cr.fill_preserve()
-        cr.set_source_rgba(*edge)
-        cr.set_line_width(3)
-        cr.stroke()
-        cr.set_source_rgba(*ink)
-        _rounded_rect(cr, 28, 44, 64, 34, 8)
-        cr.set_line_width(4)
-        cr.stroke()
-        for dx in (40, 54, 68, 82):
-            for dy in (55, 67):
-                cr.arc(dx, dy, 3.2, 0, 2 * math.pi)
-                cr.fill()
-        out["keyboard"] = _save(surf, "lock-keyboard.png")
+        surf, cr = _new(40, 40)
+        cr.set_source_rgba(0.0, 0.0, 0.0, 0.22)
+        cr.arc(20, 21.5, 20, 0, 2 * math.pi)
+        cr.fill()
+        cr.set_source_rgba(*pal["primary"])
+        cr.arc(20, 20, 20, 0, 2 * math.pi)
+        cr.fill()
+        _icon_arrow_right(cr, 20, 20, pal["on_primary"])
+        _save(surf, "lock-confirm.png", 40, 40)
     except Exception:
         pass
 
+    # Left pill: account icon + username, keyboard icon + layout code.
     try:
-        # Submit circle with arrow (120x120 @3x of 40px).
-        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 120, 120)
-        cr = cairo.Context(surf)
-        cr.set_source_rgba(1.0, 1.0, 1.0, 0.13)
-        cr.arc(60, 60, 56, 0, 2 * math.pi)
-        cr.fill_preserve()
-        cr.set_source_rgba(1.0, 1.0, 1.0, 0.28)
-        cr.set_line_width(3)
-        cr.stroke()
-        cr.set_source_rgba(*ink)
-        cr.set_line_width(7)
-        cr.set_line_cap(1)
-        cr.move_to(42, 60)
-        cr.line_to(74, 60)
-        cr.stroke()
-        cr.move_to(64, 48)
-        cr.line_to(78, 60)
-        cr.line_to(64, 72)
-        cr.stroke()
-        out["submit"] = _save(surf, "lock-submit.png")
+        cr0 = _probe()
+        username = getpass.getuser() or "user"
+        layout = _keyboard_layout() or "us"
+        w_user = _text_width(cr0, username, 15, family)
+        w_layout = _text_width(cr0, layout, 15, family)
+        w = 16 + 10 + 22 + 4 + w_user + 4 + 22 + 8 + w_layout + 8
+        surf, cr = _new(w, 56)
+        _pill_fill(cr, w, 56, surface_c)
+        x = 8 + 10
+        _icon_account(cr, x + 11, 28, on_variant, surface_c)
+        x += 22 + 4
+        _draw_text_left(cr, x, 28, username, 15, on_variant, family)
+        x += w_user + 4
+        _icon_keyboard(cr, x + 11, 28, on_variant)
+        x += 22 + 8
+        _draw_text_left(cr, x, 28, layout, 15, on_variant, family)
+        _save(surf, "lock-leftbar.png", w, 56)
+    except Exception:
+        pass
+
+    # Right pill: battery pair (when present), sleep, power, restart.
+    try:
+        cr0 = _probe()
+        pct = read_battery_percent()
+        charging = _battery_charging() if pct is not None else False
+        bat_w = 0.0
+        bat_color = on_variant
+        if pct is not None:
+            bat_w = 10 + 22 + 4 + _text_width(cr0, str(round(pct)), 15, family)
+            if pct < 20 and not charging:
+                bat_color = pal["error"]
+        w = 16 + bat_w + (4 if bat_w else 0) + 3 * 40 + 2 * 4
+        surf, cr = _new(w, 56)
+        _pill_fill(cr, w, 56, surface_c)
+        x = 8.0
+        if pct is not None:
+            x += 10
+            if charging:
+                _icon_bolt(cr, x + 11, 28, bat_color)
+            else:
+                _icon_battery(cr, x + 11, 28, bat_color, pct)
+            x += 22 + 4
+            _draw_text_left(cr, x, 28, str(round(pct)), 15, bat_color, family)
+            x += _text_width(cr0, str(round(pct)), 15, family) + 4
+        for icon in (_icon_moon, _icon_power, _icon_restart):
+            icon(cr, x + 20, 28, on_variant)
+            x += 44
+        _save(surf, "lock-rightbar.png", w, 56)
+    except Exception:
+        pass
+
+    # Separate keyboard-layout circle at the right of the group.
+    try:
+        surf, cr = _new(40, 56)
+        cr.set_source_rgba(0.0, 0.0, 0.0, 0.22)
+        cr.arc(20, 29.5, 20, 0, 2 * math.pi)
+        cr.fill()
+        cr.set_source_rgba(*surface_c)
+        cr.arc(20, 28, 20, 0, 2 * math.pi)
+        cr.fill()
+        _icon_keyboard(cr, 20, 28, on_variant, w=25.0)
+        _save(surf, "lock-keyboard.png", 40, 56)
+    except Exception:
+        pass
+
+    # "Locked" status pill shown beneath the clock (ClockWidget StatusRow).
+    try:
+        cr0 = _probe()
+        w_text = _text_width(cr0, "Locked", 17, family)
+        w = 10 + 22 + 4 + w_text + 10
+        h = 32.0  # upstream: row height (22px icon) + 5*2 padding
+        surf, cr = _new(w, h)
+        cr.set_source_rgba(0.0, 0.0, 0.0, 0.20)
+        _rounded_rect(cr, 0, 2, w, h, 12)
+        cr.fill()
+        cr.set_source_rgba(*pal["secondary_container"])
+        _rounded_rect(cr, 0, 0, w, h, 12)
+        cr.fill()
+        _icon_lock(cr, 10 + 11, h / 2, pal["on_secondary_container"])
+        _draw_text_left(cr, 10 + 22 + 4, h / 2, "Locked", 17,
+                        pal["on_secondary_container"], family)
+        _save(surf, "lock-locked.png", w, h)
     except Exception:
         pass
     return out
@@ -924,55 +1374,105 @@ def _image_block(path, size, x, y, halign="center", valign="center"):
     )
 
 
+_output_scale_cache = None
+
+
+def _output_scale() -> float:
+    """Scale of the focused output (hyprlock units are buffer pixels,
+    so upstream logical units must be multiplied by this)."""
+    global _output_scale_cache
+    if _output_scale_cache is not None:
+        return _output_scale_cache
+    _output_scale_cache = 1.0
+    try:
+        import json as _json
+
+        result = subprocess.run(
+            ["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=3)
+        monitors = _json.loads(result.stdout or "[]")
+        for mon in monitors:
+            if mon.get("focused"):
+                _output_scale_cache = float(mon.get("scale") or 1.0)
+                break
+        else:
+            if monitors:
+                _output_scale_cache = float(monitors[0].get("scale") or 1.0)
+    except Exception:
+        pass
+    if not (0.5 <= _output_scale_cache <= 4.0):
+        _output_scale_cache = 1.0
+    return _output_scale_cache
+
+
+def _rgba_str(color) -> str:
+    r, g, b, a = (max(0, min(1, c)) for c in color)
+    return f"rgba({int(round(r * 255)):02X}{int(round(g * 255)):02X}{int(round(b * 255)):02X}{int(round(a * 255)):02X})"
+
+
 def build_hyprlock_config() -> tuple[str, str]:
     """Build the hyprlock config text from current Remix settings.
 
-    Returns (config_text, normalized_style).  Pure string building (plus
-    rendering the analog face PNG when needed) so it can be verified
-    without launching hyprlock.
+    Returns (config_text, normalized_style).  Geometry is upstream
+    LockSurface/CookieClock logical units scaled by the output scale
+    (hyprlock widget units are physical pixels) and, for the clock
+    column, by the clock-size setting.  Pure string building (plus
+    rendering the analog face / bar PNGs when needed) so it can be
+    verified without launching hyprlock.
     """
     settings = _settings()
     style = normalize_style(settings.clock_style)
-    scale = max(40, min(220, int(settings.clock_size or 100))) / 100.0
+    size_scale = max(40, min(220, int(settings.clock_size or 100))) / 100.0
+    out_scale = _output_scale()
+    k = out_scale * size_scale  # clock-column scale (physical px per logical unit)
     offset = int(settings.vertical_offset or 0)
-    pos_y = clock_position_offset(getattr(settings, "clock_position", "upper")) + offset
-    wallpaper = user_settings.appearance.wallcolors.wallpaper_path or \
-        os.path.expanduser("~/Pictures/Wallpapers/default.png")
-    brightness = max(0.05, min(1.0, 1.0 - (int(settings.dimming or 60) / 100.0)))
+    pos_y = int(round(clock_position_offset(getattr(settings, "clock_position", "upper")) * k
+                      + offset * out_scale))
+
+    configured_wp = user_settings.appearance.wallcolors.wallpaper_path or ""
+    # The reference lock screen (and LOCKSCREEN.jpg) uses the bundled
+    # gradient background at full brightness.  Substituting the dynamic
+    # desktop wallpaper changes the look, so prefer the bundled asset.
+    if os.path.exists(LOCKSCREEN_BACKGROUND_PATH):
+        wallpaper = LOCKSCREEN_BACKGROUND_PATH
+    elif configured_wp and os.path.exists(configured_wp):
+        wallpaper = configured_wp
+    else:
+        wallpaper = configured_wp or os.path.expanduser("~/Pictures/Wallpapers/default.png")
+    dimming = int(settings.dimming if settings.dimming is not None else 0)
+    brightness = max(0.05, min(1.0, 1.0 - (dimming / 100.0)))
     # Very dark wallpapers go near-black at the configured dimming; lift
-    # the floor so the blurred background stays visible (reference look).
+    # the floor a little so the blurred background stays visible.
     lum = _wallpaper_average_luminance(wallpaper)
     if lum is not None and lum < 0.08:
-        brightness = max(brightness, 0.55)
+        brightness = max(brightness, 0.35)
     blur_size = max(0, int(settings.blur_size or 0))
     blur_passes = max(0, int(settings.blur_passes or 0))
 
+    pal = _palette()
     colors = _hypr_colors_rgba()
-    parsed_accent = parse_hex_rgba(getattr(settings, "accent_color", ""))
-    if parsed_accent is not None:
-        r, g, b, _a = (int(c * 255) for c in parsed_accent)
-        primary = f"rgba({r:02X}{g:02X}{b:02X}FF)"
-    else:
-        primary = colors.get("primary", "rgba(94CDF7FF)")
-    error = colors.get("error", "rgba(FFB4ABFF)")
-    text_color = colors.get("on_surface", colors.get("on_background", "rgba(FFFFFFDD)"))
-    if not text_color.endswith("DD") and len(text_color) == 13:
-        text_color = text_color[:-2] + "DD"
+    primary = _rgba_str(pal["primary"])
+    error = colors.get("error_container", "rgba(93000AFF)")
+    text_color = _rgba_str(pal["on_layer1"])
 
-    big = _BASE_SIZES.get(style, 56) * scale
-    date_size = max(12, int(18 * scale))
+    big = _BASE_SIZES.get(style, 56) * k
+    date_size = max(12, int(18 * k))
     show_clock = bool(getattr(settings, "show_clock", True))
     show_date = bool(settings.show_date) and str(getattr(settings, "date_indicator_style", "pill")) != "none"
+    custom_hyprlock = _which(CUSTOM_HYPRLOCK_BIN) is not None
+    bar_images = _render_lock_bar_images()
 
     labels = ""
     info_y = pos_y - int(big * 0.9)
 
     if show_clock:
         if style in _IMAGE_STYLES and generate_clock_image(style_id=style):
-            # hyprlock 0.9 image size is a single value (pair syntax is
-            # ignored and renders tiny); units are surface pixels here.
-            # Base 330 -> ~285px face on a 1920-wide display (reference).
-            img_size = max(140, min(700, int(330 * scale)))
+            # hyprlock image `size` is a single value: the texture is
+            # scaled so its height (the smaller side for wide images,
+            # both sides for square ones) equals `size` physical px.
+            if style == "expressive_analog":
+                img_size = int(round(_CANVAS * k))
+            else:
+                img_size = int(round(330 * k))
             reload_time = 1 if settings.show_seconds else 60
             labels += (
                 "image {\n"
@@ -989,25 +1489,34 @@ def build_hyprlock_config() -> tuple[str, str]:
                 "    valign = center\n"
                 "}\n"
             )
-            # Date floats above the face (the PNG face already contains
-            # the expressive date pill; for minimal/hybrid show it here).
-            if show_date and style != "expressive_analog":
-                labels += _label('date +"%a %d %b"', date_size, pos_y + img_size // 2 + 34, update=60000)
-                info_y = pos_y - img_size // 2 - 30
+            if style == "expressive_analog":
+                # Upstream StatusRow: "Locked" pill 10 below the cookie,
+                # centred under it (cookie centre + half cookie + spacing
+                # + half pill).
+                locked = bar_images.get("locked")
+                if locked:
+                    locked_size = int(round(locked[2] * k))
+                    locked_y = pos_y - int(round((115 + 10 + locked[2] / 2) * k))
+                    labels += _image_block(locked[0], locked_size, 0, locked_y,
+                                           halign="center", valign="center")
+                info_y = pos_y - img_size // 2 - int(round(28 * out_scale))
             elif show_date:
-                info_y = pos_y - img_size // 2 - 30
+                labels += _label('date +"%a %d %b"', date_size,
+                                 pos_y + img_size // 2 + int(round(34 * out_scale)),
+                                 update=60000)
+                info_y = pos_y - img_size // 2 - int(round(30 * out_scale))
             else:
-                info_y = pos_y - img_size // 2 - 30
+                info_y = pos_y - img_size // 2 - int(round(30 * out_scale))
         elif style == "pixel_digital":
             hour_fmt = "%H" if settings.use_24h else "%I"
-            labels += _label(f'date +"{hour_fmt}"', big, pos_y + int(big * 0.55), update=1000)
-            labels += _label('date +"%M"', big, pos_y - int(big * 0.45), update=1000)
+            labels += _label(f'date +"{hour_fmt}"', int(big), pos_y + int(big * 0.55), update=1000)
+            labels += _label('date +"%M"', int(big), pos_y - int(big * 0.45), update=1000)
             if settings.show_seconds:
                 labels += _label('date +"%S"', max(14, int(big * 0.35)),
                                  pos_y - int(big * 1.25), update=1000)
             info_y = pos_y - int(big * 1.35)
         else:  # minimal_digital (and image fallback)
-            labels += _label(f'date +"{_time_format()}"', big, pos_y, update=1000)
+            labels += _label(f'date +"{_time_format()}"', int(big), pos_y, update=1000)
             info_y = pos_y - int(big * 0.85)
 
     y = info_y
@@ -1033,34 +1542,50 @@ def build_hyprlock_config() -> tuple[str, str]:
             date_size, y, update=5000)
         y -= int(date_size * 1.8) + 6
 
-    # --- Floating bottom bar -------------------------------------------------
-    # Bottom-anchored widgets use *positive* offsets above the screen
-    # bottom in hyprlock (negative puts them off-screen).  The pill's
-    # bottom edge sits 36px above the bottom (centre line at 64px), so
-    # side labels' bottoms sit just below that centre line.
-    glyph_family = "Noto Sans Symbols 2, DejaVu Sans"
-    session_text = session_label_text()
-    if session_text:
-        labels += _label(session_text, 15, 57, x=36, halign="left", valign="bottom")
-    # Right segment: pill background + night/power/restart icons drawn
-    # as an image (labels cannot carry backgrounds in hyprlock); falls
-    # back to plain glyphs if rendering is unavailable.
-    bar_images = _render_bottom_bar_images()
-    if bar_images.get("segment"):
-        labels += _image_block(bar_images["segment"], 150, -58, 42,
-                               halign="right", valign="bottom")
-    else:
-        labels += _label("☾   ⏻   ↻", 19, 57, x=-36, halign="right", valign="bottom",
-                         family=glyph_family)
-    if bar_images.get("keyboard"):
-        labels += _image_block(bar_images["keyboard"], 40, -16, 42,
-                               halign="right", valign="bottom")
-    if bar_images.get("submit"):
-        labels += _image_block(bar_images["submit"], 40, 182, 44,
+    # --- Floating bottom toolbar group (LockSurface.qml) ---------------------
+    # Main toolbar centred (bottom margin 20, height 56); left pill's
+    # right edge 10 left of it, right pill 10 right of it, keyboard
+    # circle 10 right of that.  The password field is the main pill's
+    # inset text field (200x40 at padding 8 → centre offset -22, bottom
+    # margin 20+8=28); the confirm circle (40) sits at offset +102.
+    S = out_scale
+    main_y = int(round(20 * S))
+    if bar_images.get("mainbar"):
+        labels += _image_block(bar_images["mainbar"][0], int(round(56 * S)), 0, main_y,
                                halign="center", valign="bottom")
-    # Submit arrow at the right edge of the password pill (Enter submits).
-    labels += _label("→", 22, 53, x=182, halign="center", valign="bottom",
-                     family=glyph_family)
+    field_x = int(round(-22 * S))
+    field_y = int(round(28 * S))
+    if bar_images.get("confirm"):
+        labels += _image_block(bar_images["confirm"][0], int(round(40 * S)),
+                               int(round(102 * S)), field_y,
+                               halign="center", valign="bottom")
+    left = bar_images.get("leftbar")
+    if left:
+        labels += _image_block(left[0], int(round(56 * S)),
+                               int(round(-(130 + 10 + left[1] / 2) * S)), main_y,
+                               halign="center", valign="bottom")
+    right = bar_images.get("rightbar")
+    if right:
+        labels += _image_block(right[0], int(round(56 * S)),
+                               int(round((130 + 10 + right[1] / 2) * S)), main_y,
+                               halign="center", valign="bottom")
+    keyboard = bar_images.get("keyboard")
+    if keyboard:
+        kb_x = 130 + 10 + (right[1] if right else 0) + 10 + 20
+        labels += _image_block(keyboard[0], int(round(56 * S)),
+                               int(round(kb_x * S)), main_y,
+                               halign="center", valign="bottom")
+    if not bar_images:
+        # No cairo available: plain-text fallback at the screen edges.
+        session_text = session_label_text()
+        if session_text:
+            labels += _label(session_text, int(round(15 * S)),
+                             int(round(40 * S)), x=int(round(36 * S)),
+                             halign="left", valign="bottom")
+        labels += _label("☾   ⏻   ↻", int(round(19 * S)),
+                         int(round(40 * S)), x=int(round(-36 * S)),
+                         halign="right", valign="bottom",
+                         family="Noto Sans Symbols 2, DejaVu Sans")
 
     config = (
         "# Generated by Starlight (Remix lock-screen settings). "
@@ -1080,20 +1605,22 @@ def build_hyprlock_config() -> tuple[str, str]:
         "\n"
         "input-field {\n"
         "    monitor =\n"
-        "    size = 420, 56\n"
-        "    rounding = 28\n"
-        "    outline_thickness = 2\n"
-        "    dots_size = 0.12\n"
-        "    dots_spacing = 0.3\n"
-        "    dots_center = true\n"
-        "    outer_color = $primary\n"
-        "    inner_color = rgba(0A0A1280)\n"
-        "    font_color = $text_color\n"
+        f"    size = {int(round(200 * S))}, {int(round(40 * S))}\n"
+        f"    rounding = {int(round(20 * S))}\n"
+        "    outline_thickness = 0\n"
+        "    dots_size = 0.45\n"
+        "    dots_spacing = 0.11\n"
+        "    dots_rounding = -1\n"
+        + ("    dots_shape_variation = 1\n" if custom_hyprlock else "")
+        + "    dots_center = false\n"
+        f"    outer_color = {_rgba_str(pal['layer1'])}\n"
+        f"    inner_color = {_rgba_str(pal['layer1'])}\n"
+        "    font_color = $primary\n"
         "    placeholder_text = Enter password\n"
         f"    font_family = {settings.font_family or 'Rubik'}\n"
-        f"    fail_color = $error\n"
+        "    fail_color = $error\n"
         "    fade_on_empty = false\n"
-        "    position = 0, 36\n"
+        f"    position = {field_x}, {field_y}\n"
         "    halign = center\n"
         "    valign = bottom\n"
         "}\n"
@@ -1207,7 +1734,8 @@ def lock_session(wait: bool = False) -> bool:
     if is_session_locked():
         return True
     generate_hyprlock_config()
-    if not os.path.exists("/usr/bin/hyprlock") and not _which("hyprlock"):
+    lock_binary = _which(CUSTOM_HYPRLOCK_BIN) or _which("hyprlock")
+    if not lock_binary:
         try:
             from .send_notification import send_notification
 
@@ -1216,7 +1744,7 @@ def lock_session(wait: bool = False) -> bool:
             pass
         return False
     try:
-        args = ["hyprlock"]
+        args = [lock_binary]
         if _reduced_motion():
             args.append("--no-fade-in")
         proc = subprocess.Popen(

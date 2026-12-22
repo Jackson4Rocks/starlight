@@ -66,6 +66,7 @@
 ### Optional
 
 - **Lock Screen**: [Hyprlock](https://github.com/hyprwm/hyprlock) - Automatically themed by Starlight
+- **Expressive password shapes**: optional per-user Hyprlock build via `./build-hyprlock-m3.sh` (PAM and ext-session-lock retained)
 - **Screen Recording**: `gpu-screen-recorder`
 - **Region Selection**: `slurp` (for region recording)
 - **GPU Monitoring**: `nvidia-smi` (for live GPU stats in System Monitor)
@@ -75,6 +76,10 @@
 - **Arch-based:** Most dependencies are available in the AUR. Use your preferred AUR helper (e.g., `yay -S <package_name>`). Ignis is available as `python-ignis-git`.
 - **Fedora-based:** Use `dnf install <package_name>`. Some packages may have different names (e.g., `gnome-bluetooth-libs` instead of `gnome-bluetooth`).
 - **Ubuntu-based:** Use `apt install <package_name>`. Some packages may have different names (e.g., `libgnome-bluetooth-3.0-13` instead of `gnome-bluetooth`).
+
+Stock Hyprlock draws identical password dots. Run `./build-hyprlock-m3.sh`
+from this repository to install Starlight's pinned, per-user Hyprlock build,
+which keeps authentication in Hyprlock and varies the indicator shapes.
 
 ---
 
