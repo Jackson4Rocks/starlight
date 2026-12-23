@@ -126,8 +126,8 @@ class KeyboardTab(widgets.Box):
             if action_id not in seen_actions:
                 rows.append({
                     "action_id": action_id,
-                    "name": info["name"],
-                    "category": info["category"],
+                    "name": info.get("name") or info.get("label") or action_id,
+                    "category": info.get("category", "General"),
                     "combo": None,
                     "combo_raw": "",
                     "action_raw": info["description"],

@@ -226,3 +226,140 @@ def SwitchRow(active, on_change, **kwargs):
         halign="fill",
         css_classes=["settings-row", "row-button"],
     )
+
+
+# --- Shared settings helpers (formerly in the Remix tab) ---
+import json as _json
+import os as _os
+import re as _re
+
+PROFILES_DIR = _os.path.expanduser("~/.config/ignis/profiles")
+SETTINGS_PATH = _os.path.expanduser("~/.config/ignis/user_settings.json")
+
+
+def _apply_amoled_css():
+    from scripts import Wallpaper
+
+    Wallpaper._apply_amoled_css()
+
+
+def _rebuild_corners():
+    from modules.corners import Corners
+
+    Corners.destroy_all()
+    Corners.build()
+
+
+def _read_settings_file():
+    try:
+        with open(SETTINGS_PATH) as f:
+            return _json.load(f)
+    except (OSError, _json.JSONDecodeError):
+        return {}
+
+
+def _apply_settings_dict(data):
+    """Apply a settings dict onto the live OptionsManager groups."""
+    from ignis.options_manager import OptionsGroup
+    from scripts import Wallpaper
+    from user_settings import user_settings
+
+    def apply_group(group, values):
+        for key, value in values.items():
+            if not hasattr(group, key):
+                continue
+            current = getattr(group, key)
+            if isinstance(current, OptionsGroup) and isinstance(value, dict):
+                apply_group(current, value)
+            else:
+                try:
+                    setattr(group, key, value)
+                except Exception:
+                    pass
+
+    if isinstance(data, dict):
+        apply_group(user_settings, data)
+
+    if isinstance(data, dict) and "appearance" in data:
+        try:
+            Wallpaper.setColors(user_settings.appearance.wallcolors.color_scheme)
+        except Exception:
+            pass
+
+    _apply_amoled_css()
+    _rebuild_corners()
+    if (
+        user_settings.remix.theme.custom_accent_enabled
+        and user_settings.remix.theme.custom_accent
+    ):
+        Wallpaper.setCustomColor(user_settings.remix.theme.custom_accent)
+
+
+def _sanitize_profile_name(name):
+    cleaned = _re.sub(r"[^\w\- ]", "", name or "").strip()
+    return cleaned or "profile"
+
+
+# Shared lock-screen settings behaviour: every control writes the
+# persisted `remix.lockscreen` settings and regenerates the real
+# hyprlock config (see scripts.lockscreen.init_lockscreen_hooks), so
+# the preview here and the real lock screen stay in sync.
+_LOCK_PREVIEW = {}
+
+class _LockSettings:
+    def _set_and_refresh(self, attr, value):
+        from user_settings import user_settings
+
+        setattr(user_settings.remix.lockscreen, attr, value)
+        preview = _LOCK_PREVIEW.get("widget")
+        if preview is not None:
+            try:
+                preview.clock.refresh_typography()
+            except Exception:
+                pass
+        try:
+            user_settings.remix.lockscreen.save()
+        except Exception:
+            pass
+        try:
+            from scripts.lockscreen import generate_hyprlock_config
+
+            generate_hyprlock_config()
+        except Exception:
+            pass
+
+    def _set_behaviour(self, attr, value):
+        """Apply a lock-behaviour toggle immediately and persist it."""
+        from scripts import lockscreen
+        from user_settings import user_settings
+
+        setattr(user_settings.remix.lockscreen, attr, value)
+        try:
+            user_settings.remix.lockscreen.save()
+        except Exception:
+            pass
+        try:
+            lockscreen.apply_session_lock_settings()
+        except Exception:
+            pass
+        try:
+            lockscreen.generate_hyprlock_config()
+        except Exception:
+            pass
+
+    def _on_colour_changed(self, entry, attr):
+        value = entry.text.strip()
+        if value == "":
+            self._set_and_refresh(attr, "")
+        elif _re.fullmatch(r"#?[0-9a-fA-F]{6}", value):
+            if not value.startswith("#"):
+                value = "#" + value
+            self._set_and_refresh(attr, value)
+
+    def _lock_now(self):
+        try:
+            from scripts import lockscreen
+
+            lockscreen.lock_session()
+        except Exception:
+            pass

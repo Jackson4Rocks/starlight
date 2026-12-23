@@ -466,3 +466,46 @@ class QuickTab(widgets.Box):
         self.append(WallColorCategory())
         self.append(BarCategory())
         self.append(MiscCategory())
+        self.append(ControlCenterCategory())
+
+
+class ControlCenterCategory(widgets.Box):
+    def __init__(self):
+        cc = user_settings.remix.control_center
+        self.rows = []
+        super().__init__(
+            css_classes=["settings-category"], vertical=True, spacing=0,
+            child=[
+                CategoryLabel("Control Center", "tune"),
+                self._switch("Wi-Fi tile", "Show Wi-Fi status, switch and network list.", "show_wifi"),
+                widgets.Separator(),
+                self._switch("Bluetooth tile", "Show Bluetooth status, switch and device list.", "show_bluetooth"),
+                widgets.Separator(),
+                self._switch("Now Playing card", "Show the MPRIS media player card when a player is active.", "show_media"),
+                widgets.Separator(),
+                self._switch("Audio devices", "Show the Audio tab with output/input selectors and per-app streams.", "show_audio_devices"),
+                widgets.Separator(),
+                self._switch("Notifications tab", "Show the Notifications tab in the Control Center.", "show_notifications"),
+                widgets.Separator(),
+                self._switch("Calendar dropdown", "Show the merged calendar at the bottom of the Control Center (today highlighted).", "show_calendar"),
+                widgets.Separator(),
+                self._switch("Panel animations", "Slide/fade transitions for the Control Center and its calendar (reduced-motion system settings are always respected).", "animations_enabled"),
+                widgets.Separator(),
+                self._switch("System info", "Compact CPU/RAM/battery/power-profile lines.", "show_system_info"),
+                widgets.Separator(),
+                self._switch("Quick actions", "Screenshot, record, color picker, lock, clipboard and power menu shortcuts.", "show_quick_actions"),
+                widgets.Separator(),
+                SettingsRow(
+                    title="Tile Columns",
+                    description="Columns used by Focus & Power and Quick Actions tiles. Applies the next time the Control Center opens.",
+                    child=[make_toggle_buttons(
+                        [("2", 2), ("3", 3)],
+                        get_value=lambda: int(cc.tile_columns or 2),
+                        set_value=lambda v: setattr(cc, "tile_columns", int(v)))]),
+            ],
+        )
+
+    def _switch(self, title, desc, attr):
+        return SwitchRow(title=title, description=desc,
+                         active=bool(getattr(user_settings.remix.control_center, attr)),
+                         on_change=lambda _, active, a=attr: setattr(user_settings.remix.control_center, a, active))

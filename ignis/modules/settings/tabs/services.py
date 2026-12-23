@@ -7,6 +7,7 @@ from ..widgets import (
     SwitchRow,
     make_toggle_buttons,
     make_independent_toggle_buttons,
+    _LockSettings,
 )
 from scripts import BarStyles, send_notification
 from ignis.options import options
@@ -223,3 +224,47 @@ class ServicesTab(widgets.Box):
         self.append(NotificationsCategory())
         self.append(RecordingCategory())
         self.append(OSDCategory())
+        self.append(LockBehaviourCategory())
+
+
+class LockBehaviourCategory(_LockSettings, widgets.Box):
+    """Lock triggers (sleep/lid/idle) and manual lock."""
+
+    def __init__(self):
+        settings = user_settings.remix.lockscreen
+        self.inactivity_spin = widgets.SpinButton(
+            min=1, max=120, value=int(settings.inactivity_timeout_minutes or 10), step=1, width_request=100,
+            on_change=lambda _, v: self._set_behaviour("inactivity_timeout_minutes", int(v)))
+
+        super().__init__(
+            css_classes=["settings-category"], vertical=True, spacing=0,
+            child=[
+                CategoryLabel("Lock Behaviour", "security"),
+                SwitchRow(
+                    title="Lock when sleeping",
+                    description="Lock the session as the system suspends, so the desktop is never reachable on wake. Applies immediately and persists across reboots.",
+                    active=bool(settings.lock_on_sleep),
+                    on_change=lambda _, active: self._set_behaviour("lock_on_sleep", active)),
+                widgets.Separator(),
+                SwitchRow(
+                    title="Lock on lid close",
+                    description="Lock the session when the laptop lid is closed (where a lid switch is exposed).",
+                    active=bool(settings.lock_on_lid_close),
+                    on_change=lambda _, active: self._set_behaviour("lock_on_lid_close", active)),
+                widgets.Separator(),
+                SwitchRow(
+                    title="Lock after inactivity",
+                    description="Lock after the configured idle period (uses the logind idle hint; never locks blind when idle state is unavailable).",
+                    active=bool(settings.lock_after_inactivity),
+                    on_change=lambda _, active: self._set_behaviour("lock_after_inactivity", active)),
+                widgets.Separator(),
+                SettingsRow(title="Inactivity Timeout (minutes)", child=[self.inactivity_spin]),
+                widgets.Separator(),
+                SettingsRow(
+                    title="Manual Lock",
+                    description="Lock now. The Super+L shortcut also locks when your compositor binds it to lock-session (Starlight defaults do).",
+                    child=[Button.button(
+                        label="Lock Now", icon="lock", size="s", type="tonal",
+                        on_click=lambda _: self._lock_now())]),
+            ],
+        )

@@ -8,7 +8,7 @@ from .tabs import (
     BluetoothTab,
     AboutTab,
     ServicesTab,
-    RemixTab,
+    MiscTab,
     KeyboardTab,
 )
 from ignis.app import IgnisApp
@@ -38,12 +38,12 @@ class Settings(widgets.RegularWindow):
         self.tabs = {
             "quick": ("bolt", "Quick"),
             "appearance": ("palette", "Appearance"),
-            "remix": ("add", "Remix"),
             "interface": ("tune", "Interface"),
             "services": ("api", "Services"),
             "network": ("network_wifi", "Network"),
             "bluetooth": ("bluetooth", "Bluetooth"),
             "keyboard": ("keyboard", "Keyboard"),
+            "misc": ("more_horiz", "Misc"),
             "about": ("info", "System"),
         }
 
@@ -103,8 +103,8 @@ class Settings(widgets.RegularWindow):
             self.content_scroll.set_child(QuickTab())
         elif key == "appearance":
             self.content_scroll.set_child(AppearanceTab())
-        elif key == "remix":
-            self.content_scroll.set_child(RemixTab())
+        elif key == "misc":
+            self.content_scroll.set_child(MiscTab())
         elif key == "interface":
             self.content_scroll.set_child(InterfaceTab())
         elif key == "services":

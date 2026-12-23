@@ -5,7 +5,7 @@ from .network import NetworkTab
 from .bluetooth import BluetoothTab
 from .about import AboutTab
 from .services import ServicesTab
-from .remix import RemixTab
+from .misc import MiscTab
 from .keyboard import KeyboardTab
 from .system_monitor import CreditsSection, SystemMonitorCards
 
@@ -17,7 +17,7 @@ __all__ = [
     "BluetoothTab",
     "AboutTab",
     "ServicesTab",
-    "RemixTab",
+    "MiscTab",
     "KeyboardTab",
     "CreditsSection",
     "SystemMonitorCards",

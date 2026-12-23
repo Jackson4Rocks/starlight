@@ -162,7 +162,9 @@ class UserSettings(OptionsManager):
             remember_clock_style: bool = True
             use_24h: bool = True
             show_seconds: bool = False
-            clock_position: str = "upper"
+            # Upstream locked layout centres the clock column
+            # (CookieClock 230 + status pill); see clock_position_offset.
+            clock_position: str = "center"
             accent_color: str = ""
             background_color: str = ""
             date_indicator_style: str = "pill"

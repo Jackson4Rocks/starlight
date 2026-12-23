@@ -188,73 +188,13 @@
     }
 }
 
-.remix-tab {
-    min-height: 600px;
-}
-
-.remix-nav {
-    min-width: 200px;
-    padding: 12px 8px;
-    background-color: colors.$surface_container_low;
-    border-right: 1px solid colors.$outline_variant;
-}
-
-.remix-nav-btn {
-    padding: 10px 12px;
-    border-radius: 12px;
-    transition: background-color 150ms, color 150ms;
-    &.active {
-        background-color: colors.$primary_container;
-        color: colors.$on_primary_container;
-        .remix-nav-icon,
-        .remix-nav-label {
-            color: colors.$on_primary_container;
-        }
-    }
-    &:hover:not(.active) {
-        background-color: colors.$surface_container_high;
-    }
-    .remix-nav-icon {
-        font-size: 14pt;
-        color: colors.$on_surface_variant;
-    }
-    .remix-nav-label {
-        font-size: 10pt;
-        font-weight: 500;
-        color: colors.$on_surface_variant;
-    }
-}
-
-.remix-separator {
-    min-width: 1px;
-    background-color: colors.$outline_variant;
-}
-
-.remix-overview {
-    padding: 8px 0;
-}
-
-.overview-item {
-    padding: 8px 12px;
-    background-color: colors.$surface_container_low;
-    border-radius: 12px;
-    border: 1px solid colors.$outline_variant;
-    .overview-label {
-        font-weight: 500;
-        color: colors.$on_surface_variant;
-    }
-    .overview-value {
-        font-family: monospace;
-        color: colors.$on_surface;
-    }
-}
-
 .preset-card {
     min-height: 100px;
     padding: 16px;
     border-radius: 16px;
     transition: all 200ms;
-    border: 2px solid transparent;
+    border: 2px solid colors.$outline_variant;
+    background-color: colors.$surface_container_low;
     &:hover {
         background-color: colors.$surface_container_high;
         border-color: colors.$primary;
