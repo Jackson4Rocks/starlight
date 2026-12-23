@@ -84,7 +84,13 @@
     .menu { display: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
     .menu svg { width: 17px; height: 17px; }
     .hero { padding: 140px 0 48px; }
-    .hero-inner { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+    .hero-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, .9fr); align-items: center; gap: clamp(28px, 5vw, 64px); }
+    .hero-inner { max-width: 860px; margin: 0; padding: 0; }
+    .hero-install { min-width: 0; padding: 25px; border: 1px solid var(--line); border-radius: var(--shape-extra); background: var(--surface-low); }
+    .hero-install h2 { font-size: clamp(29px, 3.3vw, 39px); line-height: 1.08; }
+    .hero-install-copy { margin: 12px 0 18px; color: var(--body); font-size: 12px; line-height: 1.7; }
+    .hero-install .install-code { background: #05090b; }
+    .hero-install .install-small { margin: 13px 0 9px; }
     .eyebrow { color: var(--cyan); font-size: 9px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; margin-bottom: 24px; display: inline-block; }
     h1 {
       max-width: 860px; margin: 0 0 32px;
@@ -201,7 +207,7 @@
     .text-button:hover { color: white; }
     .install-section { padding-top: 80px; }
     .install-block {
-      display: grid; grid-template-columns: .9fr 1.1fr; gap: 34px; align-items: center;
+      display: grid; grid-template-columns: 1fr; gap: 0; align-items: center;
       padding: 30px; border: 1px solid var(--line); border-radius: var(--shape-extra);
       background: var(--surface-low);
     }
@@ -238,6 +244,8 @@
       .reveal { opacity: 1; transform: none; }
     }
     @media (max-width: 850px) {
+      .hero-layout { grid-template-columns: 1fr; gap: 34px; }
+      .hero-install { max-width: 640px; }
       .gallery { grid-auto-columns: 48%; }
       .motion-panel { grid-template-columns: 1fr; }
       .shape-demo { min-height: 260px; }
@@ -299,20 +307,33 @@
   <main id="top">
     <section class="hero">
       <div class="wrap">
-        <div class="hero-inner">
-          <div class="eyebrow">An expressive shell for Niri &amp; Hyprland</div>
-          <h1>Your desktop,<br><span class="highlight">your rhythm.</span></h1>
-          <p class="hero-copy">Starlight is a modular Wayland shell built with Ignis. A thoughtful set of everyday desktop tools, shaped by Material 3 Expressive and made to fit the way you work.</p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="#shell">Explore Starlight <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
-            <a class="button button-secondary" href="https://github.com/Jackson4Rocks/starlight" target="_blank" rel="noreferrer">View source ↗</a>
+        <div class="hero-layout">
+          <div class="hero-inner">
+            <div class="eyebrow">An expressive shell for Niri &amp; Hyprland</div>
+            <h1>Your desktop,<br><span class="highlight">your rhythm.</span></h1>
+            <p class="hero-copy">Starlight is a modular Wayland shell built with Ignis. A thoughtful set of everyday desktop tools, shaped by Material 3 Expressive and made to fit the way you work.</p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#shell">Explore Starlight <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
+              <a class="button button-secondary" href="https://github.com/Jackson4Rocks/starlight" target="_blank" rel="noreferrer">View source ↗</a>
+            </div>
+            <div class="hero-meta">
+              <span><i class="meta-dot"></i> Open source</span>
+              <span>Python · Ignis</span>
+              <span>Niri + Hyprland</span>
+              <span>Work in progress</span>
+            </div>
           </div>
-          <div class="hero-meta">
-            <span><i class="meta-dot"></i> Open source</span>
-            <span>Python · Ignis</span>
-            <span>Niri + Hyprland</span>
-            <span>Work in progress</span>
-          </div>
+          <aside class="hero-install" aria-label="Starlight quick installation">
+            <div class="section-kicker">Get started</div>
+            <h2>Ready to try<br>Starlight?</h2>
+            <p class="hero-install-copy">Install the shell with the guided setup. You can choose a fresh install, update, repair, or dry run.</p>
+            <div class="install-code">
+              <div class="code-head"><span>Quick install · Python 3</span><button class="copy" id="copyCommand">Copy command</button></div>
+              <div class="code" id="command"><span class="prompt">$ </span>curl -sSL https://raw.githubusercontent.com/Jackson4Rocks/starlight/main/starlightinstall.py -o starlightinstall.py &amp;&amp; python3 starlightinstall.py</div>
+            </div>
+            <p class="install-small">Install curl, Git, and Python 3 first. Arch is the recommended experience. Back up your configuration before installing.</p>
+            <a class="plain-link" href="https://github.com/Jackson4Rocks/starlight#installation" target="_blank" rel="noreferrer">Full installation guide ↗</a>
+          </aside>
         </div>
       </div>
     </section>
@@ -440,19 +461,13 @@
 
     <section class="section install-section" id="install">
       <div class="wrap">
-        <div class="install-block reveal">
+        <div class="install-block install-info reveal">
           <div>
-            <div class="section-kicker">Get started</div>
-            <h2>Give your desktop<br>a little <span style="color:var(--cyan);">Starlight.</span></h2>
-            <p>Starlight is a work in progress. The installer can handle a fresh setup, updates, repairs, and dry runs on supported distributions.</p>
+            <div class="section-kicker">Before you install</div>
+            <h2>Good to know.</h2>
+            <p>Starlight is a work in progress. The guided installer supports fresh installations, updates, repairs, and dry runs. Arch is the recommended experience; dependency availability can vary across distributions.</p>
+            <p>Back up your existing configuration before installing, and review the dependency list for your compositor and distribution.</p>
             <a class="plain-link" href="https://github.com/Jackson4Rocks/starlight#installation" target="_blank" rel="noreferrer">Read installation notes ↗</a>
-          </div>
-          <div>
-            <div class="install-code">
-              <div class="code-head"><span>Quick install · Python 3</span><button class="copy" id="copyCommand">Copy command</button></div>
-              <div class="code" id="command"><span class="prompt">$ </span>curl -sSL https://raw.githubusercontent.com/Jackson4Rocks/starlight/main/starlightinstall.py -o starlightinstall.py &amp;&amp; python3 starlightinstall.py</div>
-            </div>
-            <p class="install-small">Install curl, Git, and Python 3 first. Arch is the recommended experience; dependency availability can vary across distributions. Back up your configuration before installing.</p>
           </div>
         </div>
       </div>
