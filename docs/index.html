@@ -55,7 +55,7 @@
       text-rendering: optimizeLegibility;
     }
     body { overflow: hidden; }
-    .site-content { visibility: hidden; }
+    .site-content { display: none !important; }
     .coming-back-screen {
       position: fixed;
       inset: 0;
@@ -312,7 +312,7 @@
 <body>
   <!-- Temporary screen: the full site below is preserved and can be restored by removing this wrapper and its visibility styles. -->
   <div class="coming-back-screen" role="main" aria-label="Starlight is coming back soon">
-    <img class="coming-back-image" src="assets/starlight-coming-back.webp" alt="Starlight">
+    <img class="coming-back-image" src="/starlight/assets/starlight-coming-back.webp" alt="Starlight">
     <p class="coming-back-message">Making the shell more awesome, be back soon!</p>
   </div>
   <div class="site-content" aria-hidden="true" inert>
