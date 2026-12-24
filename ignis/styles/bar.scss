@@ -365,23 +365,59 @@
     color: colors.$on_primary_container;
 }
 
-// Clock + system tray joined into a single pill (see Bar.update_layout).
-// The wrapper picks up the module pill background as a direct bar-area
-// child; the clock's own pill segment becomes transparent inside it.
+// Clock (time/date) + system tray (control-centre cluster) joined
+// into ONE pill (see Bar.update_layout): a single shared background
+// and ONE joined highlight — hovering either half highlights the
+// whole pill (:hover also matches ancestors of the hovered child
+// in GTK, so the wrapper rule fires from both the tray cluster and
+// the clock button). The clock's own pill background is
+// transparent inside it; the per-half hover segments paint the
+// same colour, so the seam disappears under the joined highlight.
+// In separated+bar-background mode the bar-area container already
+// paints the pill, so the wrapper stays transparent at rest there.
 .bar .joined-clock-tray {
     border-radius: 999px;
     padding: 0px 6px;
+    background: colors.$surface_container_high;
+    transition:
+        background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+        color 200ms cubic-bezier(0.2, 0, 0, 1);
+
+    &:hover {
+        background: colors.$primary_container;
+        color: colors.$on_primary_container;
+    }
 
     .clock-pill {
         background: transparent;
+    }
+
+    .system-info-tray {
+        padding-right: 0px;
+    }
+
+    // A little breathing room at the seam between the tray cluster
+    // and the clock — small, so they still read as one pill.
+    .clock {
+        padding-left: 6px;
+    }
+
+    .clock-pill:hover {
+        border-radius: 0px 999px 999px 0px;
     }
 
     .system-info-tray:hover {
         border-radius: 999px 0px 0px 999px;
     }
 }
-.bar.separated .joined-clock-tray {
-    border-radius: 999px;
+.bar.separated.bar-background .joined-clock-tray {
+    background: transparent;
+}
+// Out-specify the transparent rule above so the joined highlight
+// still paints in separated mode.
+.bar.separated.bar-background .joined-clock-tray:hover {
+    background: colors.$primary_container;
+    color: colors.$on_primary_container;
 }
 .bar.separated .clock-pill:hover {
     background: rgba(colors.$primary_container, 0.85);

@@ -39,8 +39,17 @@ def _is_open(name: str) -> bool:
 def open_exclusive(name: str):
     """Open `name`, closing every other managed surface first."""
     for other in SURFACES:
-        if other != name:
-            _close(other)
+        if other == name:
+            continue
+        # Settings is a persistent regular window: activating the
+        # Control Center must not close it (it just vanished, which
+        # looked like a crash). The CC overlays Settings instead and
+        # Settings is still there underneath when the CC closes.
+        # Opening Settings itself still closes the CC (and the other
+        # surfaces) via this same loop.
+        if name == "QuickCenter" and other == "Settings":
+            continue
+        _close(other)
     try:
         window_manager.open_window(name)
     except Exception as e:

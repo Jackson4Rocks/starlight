@@ -302,7 +302,11 @@ class Bar:
                     wrapper = widgets.Box(
                         vertical=bool(bar_settings.vertical),
                         spacing=4,
-                        valign="center",
+                        # Fill the bar height so the joined hover
+                        # highlight paints the whole pill, not just
+                        # the content-height band.
+                        valign="fill",
+                        vexpand=True,
                         halign="center",
                         css_classes=["joined-clock-tray"],
                     )
@@ -319,7 +323,12 @@ class Bar:
             if wdig.get_parent() is not area:
                 _detach(wdig)
             area.append(wdig)
-            wdig.set_visible(vis)
+            if name == "media":
+                # Media hides itself while no player is Playing/Paused;
+                # forcing it visible here resurrected the empty slot.
+                wdig.set_visible(vis and self.media.has_active_player())
+            else:
+                wdig.set_visible(vis)
 
         # Workspaces/window-info are driven by Niri/Hyprland IPC. On other
         # compositors they can only ever show empty placeholders, so hide
@@ -337,6 +346,16 @@ class Bar:
         if not _has_compositor:
             self.workspaces_widget.set_visible(False)
             self.window_info_widget.set_visible(False)
+
+        # Re-apply the media widget's own visibility (hidden unless a
+        # player is Playing/Paused) so layout passes cannot resurrect
+        # its empty segment.
+        if self.media.main_box is not None:
+            self.media.refresh()
+        else:
+            self.media_widget.set_visible(
+                visibility_setting.media and self.media.has_active_player()
+            )
 
         for area in [
             self.left_widgets,
