@@ -54,6 +54,35 @@
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
+    body { overflow: hidden; }
+    .site-content { visibility: hidden; }
+    .coming-back-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 1.8vh, 16px);
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      overflow: hidden;
+      background: #080b0d;
+    }
+    .coming-back-image {
+      display: block;
+      width: min(100%, 1120px);
+      max-height: calc(100vh - 110px);
+      max-height: calc(100svh - 110px);
+      object-fit: contain;
+    }
+    .coming-back-message {
+      margin: 0;
+      color: #dce8ed;
+      font: 650 clamp(15px, 1.6vw, 21px)/1.35 var(--font-display);
+      letter-spacing: -.025em;
+      text-align: center;
+    }
     a { color: inherit; text-decoration: none; }
     button { color: inherit; font: inherit; }
     img { display: block; max-width: 100%; }
@@ -281,6 +310,12 @@
   </style>
 </head>
 <body>
+  <!-- Temporary screen: the full site below is preserved and can be restored by removing this wrapper and its visibility styles. -->
+  <div class="coming-back-screen" role="main" aria-label="Starlight is coming back soon">
+    <img class="coming-back-image" src="assets/starlight-coming-back.webp" alt="Starlight">
+    <p class="coming-back-message">Making the shell more awesome, be back soon!</p>
+  </div>
+  <div class="site-content" aria-hidden="true" inert>
   <header class="header">
     <div class="wrap nav">
       <a class="brand" href="#top" aria-label="Starlight home">
@@ -508,6 +543,8 @@
       <div class="copyright">© <span id="year">2026</span> Starlight · Leon Sony</div>
     </div>
   </footer>
+
+  </div>
 
   <script>
     (function () {
