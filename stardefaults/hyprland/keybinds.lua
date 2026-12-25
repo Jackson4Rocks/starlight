@@ -41,6 +41,7 @@ bind(M .. " + Escape", exec("ignis toggle-window PowerMenu"))
 -- Desktop overview: Hyprland core has no overview dispatcher, so this
 -- opens Starlight's Overview panel (Super+O).
 bind(M .. " + O", exec("ignis toggle-window Overview"))
+bind(M .. " + W", exec("ignis toggle-window WallpaperPicker"))
 bind(M .. " + C", exec("ignis toggle-window Clipboard"))
 bind(M .. " + Shift + S", exec([[
   sh -c 'f=~/Pictures/Screenshots/$(date +%s).png; grim -g "$(slurp)" "$f"; wl-copy < "$f"'
