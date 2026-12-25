@@ -277,7 +277,18 @@ class Workspaces(widgets.EventBox):
         self._slide_buttons = []
 
     def _slide_active(self, old_id, new_id, animate=True):
-        """Move a sliding highlight from the old workspace to the new one."""
+        """Move a sliding highlight from the old workspace to the new one.
+
+        Stepping the ``slide`` class across the workspace buttons at ~60 fps
+        (16 ms per step) makes the highlight visibly travel across the strip
+        instead of popping at the destination. Each button's entry/exit uses
+        the ``slide`` CSS transition (70 ms) so the add/remove of the class
+        at each step blends smoothly rather than snapping.
+
+        For left/right bars this is what makes the switch feel like a slide
+        rather than a scale pop: the highlight actually moves from the old
+        button to the new one across the intermediate buttons.
+        """
         self._cancel_slide()
         buttons = [c for c in self._workspace_box if isinstance(c, WorkspaceButton)]
         ids = [c.workspace.id for c in buttons]
@@ -289,12 +300,20 @@ class Workspaces(widgets.EventBox):
         start, end = ids.index(old_id), ids.index(new_id)
         direction = 1 if end > start else -1
         scale = user_settings.remix.animations.duration_scale or 1.0
-        interval = max(45, int(55 * scale))
-        state = {"index": start}
+        # ~60 fps stepping so the highlight glides across the strip instead
+        # of stuttering at the older 45-55 ms rate.
+        step_ms = 16
+        timeout_ms = int(200 * scale)
+
         target = buttons[end]
         target.set_slide_suppressed(True)
+
+        # The old workspace button is no longer ``active`` but carries the
+        # ``slide`` highlight so its highlight exits smoothly as the class
+        # moves on to the next button.
         buttons[start].remove_css_class("active")
         buttons[start].add_css_class("slide")
+
         self._slide_target = target
         self._slide_buttons = [buttons[start]]
 
@@ -309,18 +328,24 @@ class Workspaces(widgets.EventBox):
                 self._slide_timer = None
 
                 def clear():
-                    buttons[index].remove_css_class("slide")
+                    for btn in buttons:
+                        try:
+                            btn.remove_css_class("slide")
+                        except Exception:
+                            pass
                     self._slide_buttons = []
                     target.set_slide_suppressed(False)
                     self._slide_target = None
+                    self._slide_timer = None
                     return False
 
-                self._slide_timer = GLib.timeout_add(int(200 * scale), clear)
+                self._slide_timer = GLib.timeout_add(timeout_ms, clear)
                 return False
             state["index"] = index + direction
             return True
 
-        self._slide_timer = GLib.timeout_add(interval, tick)
+        state = {"index": start}
+        self._slide_timer = GLib.timeout_add(step_ms, tick)
 
     # -- workspace updates ----------------------------------------------------
     def update_workspaces(self, *args):

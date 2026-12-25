@@ -11,7 +11,11 @@
 
 .bar {
     &.bar-background {
-        background: colors.$surface;
+        // Translucent so Hyprland's layer blur shows through (see
+        // stardefaults/hyprland/windowrules.lua). Keep text legible.
+        // Match the Control Centre's blur transparency so the whole bar
+        // reads as one frosted surface.
+        background: rgba(colors.$surface_container_low, 0.86);
     }
     color: colors.$on_background;
 
@@ -71,7 +75,7 @@
             .center-widgets,
             .right-widgets {
                 &:not(.empty) {
-                    background: colors.$background;
+                    background: rgba(colors.$surface_container_low, 0.86);
                 }
             }
         }
@@ -120,7 +124,7 @@
             .center-widgets,
             .right-widgets {
                 &:not(.empty) {
-                    background: colors.$surface;
+                    background: rgba(colors.$surface_container_low, 0.86);
                 }
             }
         }
@@ -178,6 +182,47 @@
     }
 }
 
+// Frosted module clusters (launcher, workspaces, etc.) share the
+// Control Centre's translucent look so the whole bar reads as one
+// frosted surface through Hyprland's layer blur.
+.bar.bar-background:not(.separated) {
+    .left-widgets,
+    .center-widgets,
+    .right-widgets {
+        & > box,
+        & > button,
+        & > .launcher-button,
+        & > .workspaces {
+            background: rgba(colors.$surface_container_low, 0.86);
+            border-radius: 20px;
+            transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+
+            &:hover {
+                background: colors.$surface_container_highest;
+            }
+        }
+    }
+}
+
+// When module backgrounds are explicitly enabled, keep the same frosted
+// treatment on the launcher and workspaces clusters.
+.bar.module-backgrounds .left-widgets,
+.bar.module-backgrounds .center-widgets,
+.bar.module-backgrounds .right-widgets {
+    & > box,
+    & > button,
+    & > .launcher-button,
+    & > .workspaces {
+        background: rgba(colors.$surface_container_low, 0.86);
+        border-radius: 20px;
+        transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+
+        &:hover {
+            background: colors.$surface_container_highest;
+        }
+    }
+}
+
 .left-widgets,
 .center-widgets,
 .right-widgets {
@@ -195,7 +240,7 @@
         & > box,
         & > button {
             border-radius: 5px;
-            background: colors.$surface_container;
+            background: rgba(colors.$surface_container_low, 0.86);
 
             &:first-child {
                 border-top-left-radius: 20px;
@@ -234,100 +279,6 @@
     }
 }
 
-// Workspaces
-.workspaces {
-    padding: 2px;
-
-    .workspace {
-        padding: 0;
-        font-weight: 400;
-        font-size: 10pt;
-        color: colors.$on_background;
-        transition:
-            background-color 250ms cubic-bezier(0.2, 0, 0, 1),
-            color 250ms cubic-bezier(0.2, 0, 0, 1),
-            padding 250ms cubic-bezier(0.2, 0, 0, 1),
-            min-width 250ms cubic-bezier(0.2, 0, 0, 1),
-            min-height 250ms cubic-bezier(0.2, 0, 0, 1),
-            opacity 250ms cubic-bezier(0.2, 0, 0, 1),
-            transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
-        min-width: 25px;
-        min-height: 25px;
-        border-radius: 20px;
-        background: transparent;
-
-        &:hover {
-            background: colors.$surface_container_highest;
-        }
-
-        &.empty {
-            opacity: 0.5;
-        }
-
-        &.active {
-            background: colors.$primary;
-            color: colors.$on_primary;
-            padding: 0px 10px;
-            font-weight: 700;
-            border-radius: 20px;
-            opacity: 1;
-            transform: scale(1.08);
-        }
-
-        &.switching {
-            background: colors.$primary;
-            color: colors.$on_primary;
-            transform: scale(1.22);
-        }
-
-        // Sliding highlight: the active workspace moves across the strip
-        // while inactive labels stay in place. The bar itself never moves.
-    }
-
-    &.no-anim {
-        .workspace,
-        .workspace.active {
-            transition: none;
-            transform: none;
-        }
-    }
-
-    &.windows {
-        .workspace {
-            color: colors.$on_background;
-            padding: 0px 10px;
-
-            &:hover {
-                background: colors.$surface_container_highest;
-            }
-
-            &.active {
-                background: colors.$primary;
-                color: colors.$on_primary;
-                border-radius: 20px;
-            }
-        }
-    }
-
-    &.dots {
-        padding: 0px 15px;
-        .workspace {
-            font-size: 0pt;
-            padding: 0px;
-            min-width: 6px;
-            min-height: 6px;
-            color: colors.$on_background;
-            background: rgba(colors.$on_background, 0.5);
-            border-radius: 2rem;
-
-            &.active {
-                min-height: 10px;
-                min-width: 20px;
-                background: colors.$on_background;
-            }
-        }
-    }
-}
 
 // Time & Date
 .clock {
@@ -378,7 +329,7 @@
 .bar .joined-clock-tray {
     border-radius: 999px;
     padding: 0px 6px;
-    background: colors.$surface_container_high;
+    background: rgba(colors.$surface_container_low, 0.86);
     transition:
         background-color 200ms cubic-bezier(0.2, 0, 0, 1),
         color 200ms cubic-bezier(0.2, 0, 0, 1);
@@ -591,11 +542,117 @@
 
 .launcher-button {
     font-size: 12pt;
+    background: rgba(colors.$surface_container_low, 0.86);
+    border-radius: 20px;
+    padding: 0px 10px;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+
     &:hover {
         background: colors.$primary_container;
         color: colors.$on_primary_container;
     }
-    padding: 0px 10px;
+}
+
+// Workspaces container: frosted cluster like Control Centre tiles
+.workspaces {
+    background: rgba(colors.$surface_container_low, 0.86);
+    border-radius: 20px;
+    padding: 2px;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+
+    &:hover {
+        background: colors.$surface_container_highest;
+    }
+
+    .workspace {
+        padding: 0;
+        font-weight: 400;
+        font-size: 10pt;
+        color: colors.$on_background;
+        transition:
+            background-color 250ms cubic-bezier(0.2, 0, 0, 1),
+            color 250ms cubic-bezier(0.2, 0, 0, 1),
+            padding 250ms cubic-bezier(0.2, 0, 0, 1),
+            min-width 250ms cubic-bezier(0.2, 0, 0, 1),
+            min-height 250ms cubic-bezier(0.2, 0, 0, 1),
+            opacity 250ms cubic-bezier(0.2, 0, 0, 1),
+            transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        min-width: 25px;
+        min-height: 25px;
+        border-radius: 20px;
+        background: transparent;
+
+        &:hover {
+            background: colors.$surface_container_highest;
+        }
+
+        &.empty {
+            opacity: 0.5;
+        }
+
+        &.active {
+            background: colors.$primary;
+            color: colors.$on_primary;
+            padding: 0px 10px;
+            font-weight: 700;
+            border-radius: 20px;
+            opacity: 1;
+            transform: scale(1.08);
+        }
+
+        &.switching {
+            background: colors.$primary;
+            color: colors.$on_primary;
+            transform: scale(1.22);
+        }
+
+        // Sliding highlight: the active workspace moves across the strip
+        // while inactive labels stay in place. The bar itself never moves.
+    }
+
+    &.no-anim {
+        .workspace,
+        .workspace.active {
+            transition: none;
+            transform: none;
+        }
+    }
+
+    &.windows {
+        .workspace {
+            color: colors.$on_background;
+            padding: 0px 10px;
+
+            &:hover {
+                background: colors.$surface_container_highest;
+            }
+
+            &.active {
+                background: colors.$primary;
+                color: colors.$on_primary;
+                border-radius: 20px;
+            }
+        }
+    }
+
+    &.dots {
+        padding: 0px 15px;
+        .workspace {
+            font-size: 0pt;
+            padding: 0px;
+            min-width: 6px;
+            min-height: 6px;
+            color: colors.$on_background;
+            background: rgba(colors.$on_background, 0.5);
+            border-radius: 2rem;
+
+            &.active {
+                min-height: 10px;
+                min-width: 20px;
+                background: colors.$on_background;
+            }
+        }
+    }
 }
 
 .tasks {
@@ -668,20 +725,23 @@
     }
 }
 
-// Sliding highlight (shared by horizontal and vertical bars)
+// Sliding highlight (shared by horizontal and vertical bars).
+// Kept free of padding/transform so the highlight travels across the strip
+// without resizing the bar. Padding/transform live on the steady-state
+// ``.active`` class (which already has per-orientation overrides in
+// ``.vertical .workspaces .workspace.active``) so they only apply when a
+// button settles as active, not while the highlight is mid-flight.
 .workspaces .workspace.slide {
     background: colors.$primary;
     color: colors.$on_primary;
-    padding: 0px 10px;
     font-weight: 700;
     border-radius: 20px;
     opacity: 1;
-    transform: scale(1.08);
     transition:
         background-color 70ms cubic-bezier(0.2, 0, 0, 1),
         color 70ms cubic-bezier(0.2, 0, 0, 1),
-        padding 70ms cubic-bezier(0.2, 0, 0, 1),
-        transform 70ms cubic-bezier(0.2, 0, 0, 1);
+        font-weight 70ms cubic-bezier(0.2, 0, 0, 1),
+        opacity 70ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 // Vertical Bar
@@ -832,7 +892,7 @@
             .center-widgets,
             .right-widgets {
                 &:not(.empty) {
-                    background: colors.$surface;
+                    background: rgba(colors.$surface_container_low, 0.86);
                 }
             }
         }
