@@ -8,13 +8,15 @@ a history wipe; image entries show real decoded thumbnails.
 """
 
 import asyncio
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
 
-from gi.repository import GLib, Gtk, Gdk
+from gi.repository import GLib, Gtk, Gdk, GdkPixbuf, Gio
 from ignis import widgets, utils
 from ignis.window_manager import WindowManager
 from modules.m3components import Button
@@ -24,6 +26,35 @@ window_manager = WindowManager.get_default()
 
 PINNED_FILE = os.path.expanduser("~/.local/share/starlight/clipboard-pinned.json")
 THUMB_DIR = os.path.expanduser("~/.cache/starlight/clipthumbs")
+
+# cliphist previews for binary entries look like
+# "[[ binary data 199 KiB png 1780x987 ]]" — the format token has no dot,
+# so checking for ".png" etc. missed every real clipboard image.
+_IMAGE_MIME = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "bmp": "image/bmp",
+    "gif": "image/gif",
+    "tif": "image/tiff",
+    "tiff": "image/tiff",
+}
+_BINARY_IMAGE_RE = re.compile(
+    r"\[\[\s*binary data\s+.*?\b(png|jpe?g|webp|bmp|gif|tiff?)\b", re.IGNORECASE)
+_DIMENSIONS_RE = re.compile(r"(\d+)\s*x\s*(\d+)")
+
+
+def _binary_image_mime(preview: str) -> str | None:
+    """MIME type if a cliphist preview is a binary image, else None.
+
+    Text entries (including copied file paths ending in .png) are not
+    images: they must stay copyable as text.
+    """
+    match = _BINARY_IMAGE_RE.search(preview or "")
+    if not match:
+        return None
+    return _IMAGE_MIME.get(match.group(1).lower())
 
 
 def _kids(box):
@@ -70,8 +101,10 @@ class ClipboardBackend:
             if len(parts) != 2:
                 continue
             entry_id, preview = parts
-            is_image = any(ext in preview.lower() for ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp"))
-            entries.append({"id": entry_id.strip(), "preview": preview.strip(), "image": is_image})
+            preview = preview.strip()
+            mime = _binary_image_mime(preview)
+            entries.append({"id": entry_id.strip(), "preview": preview,
+                            "image": mime is not None, "mime": mime})
         return entries
 
     async def decode_entry(self, entry_id: str) -> bytes | None:
@@ -112,7 +145,7 @@ class ClipboardBackend:
         images are not buffered in Python memory.
         """
         entry_id = str(entry["id"])
-        mime = "image/png" if entry.get("image") else None
+        mime = entry.get("mime") or ("image/png" if entry.get("image") else None)
 
         decode = await asyncio.create_subprocess_exec(
             "cliphist", "decode",
@@ -132,7 +165,9 @@ class ClipboardBackend:
                   f"{stderr[:200]!r}", flush=True)
             return False
 
-        copy_cmd = ["wl-copy"] + ([f"--type {mime}"] if mime else [])
+        # "--type" and the MIME must be separate argv tokens; passing
+        # "--type image/png" as one token made wl-copy reject it.
+        copy_cmd = ["wl-copy"] + (["--type", mime] if mime else [])
         copy = await asyncio.create_subprocess_exec(
             *copy_cmd,
             stdin=asyncio.subprocess.PIPE,
@@ -192,20 +227,62 @@ class ClipboardBackend:
         except Exception:
             pass
 
-    def decode_to_file(self, entry_id: str, path: str) -> bool:
+    def decode_to_file(self, entry_id: str, path: str, max_size: int = 0) -> bool:
+        """Decode an entry and write a real PNG thumbnail to `path`.
+
+        Copied-file entries decode to a *path* (text), image entries to
+        the original bytes (often BMP, not PNG). Writing either verbatim
+        into a .png cache file produced invalid-PNG thumbnails. Resolve
+        path entries to the file's bytes, transcode to PNG, and downscale
+        to `max_size` px so the cache holds thumbnails, not full-size
+        screenshots. Writes nothing (and removes any partial file) on
+        failure, so callers can fall back to an icon.
+        """
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             # Feed the ID with no trailing newline (cliphist rejects it).
             result = subprocess.run(
                 ["cliphist", "decode"], input=str(entry_id).encode(),
                 capture_output=True, timeout=10)
-            if result.returncode == 0 and result.stdout:
-                with open(path, "wb") as f:
-                    f.write(result.stdout)
-                return True
+            if result.returncode != 0 or not result.stdout:
+                return False
+            data = result.stdout
+            try:
+                text = data.decode("utf-8").strip()
+            except UnicodeDecodeError:
+                text = ""
+            if text and "\n" not in text:
+                candidate = os.path.expanduser(text)
+                if os.path.isfile(candidate):
+                    with open(candidate, "rb") as fh:
+                        data = fh.read()
+            try:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_stream(
+                    Gio.MemoryInputStream.new_from_bytes(GLib.Bytes.new(data)), None)
+            except Exception:
+                return False
+            if pixbuf is None:
+                return False
+            if max_size > 0:
+                width, height = pixbuf.get_width(), pixbuf.get_height()
+                if width > max_size or height > max_size:
+                    factor = max_size / max(width, height)
+                    pixbuf = pixbuf.scale_simple(
+                        max(1, round(width * factor)), max(1, round(height * factor)),
+                        GdkPixbuf.InterpType.BILINEAR)
+            ok, png = pixbuf.save_to_bufferv("png")
+            if not (ok and png):
+                return False
+            with open(path, "wb") as f:
+                f.write(bytes(png))
+            return os.path.getsize(path) > 0
         except Exception:
-            pass
-        return False
+            try:
+                if os.path.exists(path):
+                    os.remove(path)
+            except OSError:
+                pass
+            return False
 
 
     # -- pinned (Starlight-owned, text only) ---------------------------------
@@ -305,7 +382,8 @@ class ClipboardRow(widgets.Box):
             self.preview_text = pinned_text
             icon_name = "push_pin"
         elif entry.get("image"):
-            self.preview_text = "Image"
+            dims = _DIMENSIONS_RE.search(entry.get("preview", ""))
+            self.preview_text = f"Image · {dims.group(1)}×{dims.group(2)}" if dims else "Image"
             icon_name = "image"
         else:
             self.preview_text = entry.get("preview", "")
@@ -315,8 +393,15 @@ class ClipboardRow(widgets.Box):
         if not self.is_pinned_entry and entry.get("image"):
             size = int(_settings().thumbnail_size or 48)
             self._thumb = widgets.Picture(width_request=size, height_request=size, content_fit="contain")
-            self.append(self._thumb)
-            self._load_thumb()
+            # Icon underneath: shown until (or unless) the thumbnail
+            # decodes, instead of a blank hole in the row.
+            fallback = widgets.Label(label="image", css_classes=["m3-icon", "clipboard-row-icon"],
+                                     halign="center", valign="center")
+            overlay = widgets.Overlay(
+                child=fallback, overlays=[self._thumb],
+                width_request=size, height_request=size, valign="center")
+            self.append(overlay)
+            self._load_thumb(size)
         else:
             self.append(widgets.Label(label=icon_name, css_classes=["m3-icon", "clipboard-row-icon"], halign="start", valign="center"))
 
@@ -351,15 +436,24 @@ class ClipboardRow(widgets.Box):
     def widget(self):
         return self._button
 
-    def _load_thumb(self):
+    def _load_thumb(self, size: int = 48):
         entry_id = self.entry["id"]
-        cache_path = os.path.join(THUMB_DIR, f"{abs(hash(entry_id))}.png")
+        # Stable across processes (unlike hash(), which is randomized
+        # per process for strings and made the cache miss — and pile
+        # up duplicates — on every restart). Preview is included so
+        # a reused cliphist id after a wipe can't show a stale image.
+        key = hashlib.sha1(
+            f"{entry_id}|{self.entry.get('preview', '')}".encode()).hexdigest()[:20]
+        cache_path = os.path.join(THUMB_DIR, f"{key}.png")
         thumb = self._thumb
 
         def work():
-            if not os.path.exists(cache_path):
-                backend.decode_to_file(entry_id, cache_path)
-            return cache_path if os.path.exists(cache_path) else None
+            cached = os.path.exists(cache_path) and os.path.getsize(cache_path) > 0
+            if not cached:
+                # Cache at 2x the widget size for scaled displays.
+                if not backend.decode_to_file(entry_id, cache_path, max_size=size * 2):
+                    return None
+            return cache_path
 
         def done(path):
             if path:
@@ -367,6 +461,7 @@ class ClipboardRow(widgets.Box):
                     thumb.image = path
                 except Exception:
                     pass
+            # On failure the fallback icon under the picture stays visible.
 
         utils.ThreadTask(work, done).run()
 

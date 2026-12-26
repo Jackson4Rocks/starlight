@@ -1,4 +1,6 @@
 import asyncio
+
+from gi.repository import GLib
 from ignis import widgets
 from ignis.services.audio import AudioService
 from ignis.services.backlight import BacklightService
@@ -25,17 +27,21 @@ class OSD(widgets.RevealerWindow):
             child=[self.icon, self.progress],
         )
 
+        # Slide in/out horizontally (direction follows the anchor,
+        # chosen in update_layout); duration also delays the window
+        # hide in RevealerWindow, so the slide-out finishes on screen.
         revealer = widgets.Revealer(
             child=main_box,
-            transition_duration=250,
-            transition_type="crossfade",
+            transition_duration=300,
+            transition_type="slide_left",
             halign="center",
             valign="center",
         )
 
         super().__init__(
             revealer=revealer,
-            child=revealer,
+            # RevealerWindow warns against a bare Revealer child.
+            child=widgets.Box(child=[revealer]),
             kb_mode="none",
             namespace="OSD",
             exclusivity="normal",
@@ -50,6 +56,8 @@ class OSD(widgets.RevealerWindow):
         self.main_box = main_box
         self.revealer = revealer
         self.hide_task = None
+        self._value_anim = None
+        self._seeded = False
 
         self.connect("notify::visible", self._toggle_revealer)
 
@@ -71,23 +79,52 @@ class OSD(widgets.RevealerWindow):
         # Seed the UI without flashing the OSD window at startup.
         self._set_volume_ui(self.audio.speaker)
         self._set_brightness_ui(self.backlight)
+        self._seeded = True
 
     def _toggle_revealer(self, *_):
         self.revealer.reveal_child = self.visible
 
+    def _animate_progress_to(self, target: float):
+        """Glide the fill to `target` (0..1) instead of jumping to it,
+        so keyboard volume/brightness steps sweep smoothly."""
+        target = max(0.0, min(1.0, float(target)))
+        if self._value_anim is not None:
+            GLib.Source.remove(self._value_anim)
+            self._value_anim = None
+        start = self.progress.get_value()
+        if not self._seeded or abs(target - start) < 0.001:
+            self.progress.set_value(target)
+            return
+        duration_ms = 180
+        start_ms = GLib.get_monotonic_time() // 1000
+
+        def step():
+            elapsed = GLib.get_monotonic_time() // 1000 - start_ms
+            t = min(1.0, elapsed / duration_ms)
+            # Ease-in-out cubic: the fill sweeps steadily across the
+            # whole duration instead of jumping most of the way early.
+            eased = 4 * t ** 3 if t < 0.5 else 1 - ((-2 * t + 2) ** 3) / 2
+            self.progress.set_value(start + (target - start) * eased)
+            if t >= 1.0:
+                self._value_anim = None
+                return False
+            return True
+
+        self._value_anim = GLib.timeout_add(16, step)
+
     def _set_volume_ui(self, stream):
         if stream.is_muted:
             self.icon.set_label("volume_off")
-            self.progress.set_value(0)
+            self._animate_progress_to(0)
         else:
             self.icon.set_label("volume_up")
-            self.progress.set_value(stream.volume / 100)
+            self._animate_progress_to(stream.volume / 100)
 
     def _set_brightness_ui(self, backlight):
         if not backlight.max_brightness:
             return
         self.icon.set_label("brightness_medium")
-        self.progress.set_value(backlight.brightness / backlight.max_brightness)
+        self._animate_progress_to(backlight.brightness / backlight.max_brightness)
 
     def _on_volume_changed(self, stream, *_):
         self._set_volume_ui(stream)
@@ -116,6 +153,21 @@ class OSD(widgets.RevealerWindow):
 
         self.set_anchor(None)
         self.set_anchor(settings.anchor)
+        # Slide in from (and back out to) the anchored edge: anchored
+        # right slides in from the right, anchored left from the left,
+        # purely top/bottom anchors slide vertically.
+        anchor = [str(side).lower() for side in (settings.anchor or [])]
+        if "right" in anchor:
+            transition = "slide_left"
+        elif "left" in anchor:
+            transition = "slide_right"
+        elif "top" in anchor:
+            transition = "slide_down"
+        elif "bottom" in anchor:
+            transition = "slide_up"
+        else:
+            transition = "crossfade"
+        self.revealer.transition_type = transition
         if settings.anchor not in [["left"], ["right"], ["top"], ["bottom"]]:
             vertical = settings.vertical
         elif settings.anchor in [["top"], ["bottom"]]:

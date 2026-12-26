@@ -57,7 +57,13 @@
             border-radius: 999px;
             background-color: transparent;
 
-            .m3-button-icon {
+            // Child combinators on purpose: a GtkPopover's CSS parent
+            // is its anchor widget, so a plain descendant selector
+            // (.cc-header-btn .m3-button-icon) also matches every icon
+            // inside popovers anchored to this button — the edit
+            // popover's tiles got the header button's active icon
+            // colour ($on_primary, near-black) on dark tiles.
+            & > box > .m3-button-icon {
                 font-size: 18px;
                 color: colors.$on_surface_variant;
             }
@@ -65,7 +71,7 @@
             &:hover {
                 background-color: colors.$surface_container_highest;
 
-                .m3-button-icon {
+                & > box > .m3-button-icon {
                     color: colors.$primary;
                 }
             }
@@ -77,7 +83,7 @@
             &.active {
                 background-color: colors.$primary;
 
-                .m3-button-icon {
+                & > box > .m3-button-icon {
                     color: colors.$on_primary;
                 }
             }
@@ -509,39 +515,11 @@
         color: colors.$on_surface_variant;
     }
 
-    /* ---------- icon tiles + edit panel ---------- */
-    .cc-icon-tile {
-        border-radius: 24px;
-        padding: 2px;
-        min-height: 54px;
-        min-width: 58px;
-        background-color: colors.$surface_container;
-
-        .m3-button-icon {
-            font-size: 19pt;
-            color: colors.$on_surface_variant;
-        }
-
-        &:hover {
-            background-color: colors.$surface_container_highest;
-            .m3-button-icon { color: colors.$primary; }
-        }
-
-        &.active {
-            background-color: colors.$primary;
-
-            .m3-button-icon { color: colors.$on_primary; }
-
-            &:hover { background-color: colors.$primary; }
-        }
-    }
-
-    .cc-edit-panel {
-        padding: 0px;
-        border-radius: 20px;
-
-        .cc-icon-tile { background-color: colors.$surface_container; }
-    }
+    // Icon tiles + edit panel styles live at top level below (not
+    // nested under .quick-center): the edit popover's CSS parent is
+    // the header button, so panel-scoped rules leak into it and
+    // M3-size rules out-specify tile rules there — see the tile
+    // section below.
 
     .quick-sliders-container {
         background-color: colors.$surface_container_low;
@@ -565,6 +543,78 @@
         .cc-notif-row { padding: 6px 8px; }
         .cc-section { padding: 6px; }
     }
+}
+
+/* ---------- icon tiles + edit panel (top level on purpose) ----------
+   The "Add options" edit popover is a GtkPopover whose CSS parent is
+   the header edit button, so .quick-center descendant rules from the
+   anchor's ancestors leak into it (see .cc-header-btn above), while
+   the in-panel .quick-center .cc-icon-tile rules are out-specified
+   there by the M3 button-size rules. Keep the tile rules unscoped
+   (themed exactly like the extras-grid tiles in the panel) and give
+   popover tile icons their own high-specificity colours below.
+   Selectors spell out .m3-button (and .icon-only) to out-specify the
+   m3.scss button-size rules; controlcenter.scss is loaded after
+   m3.scss, so ties also resolve in favour of these rules. */
+.cc-icon-tile.m3-button {
+    border-radius: 24px;
+    padding: 2px;
+    min-height: 54px;
+    min-width: 58px;
+    background-color: colors.$surface_container;
+
+    .m3-button-icon {
+        font-size: 19pt;
+        color: colors.$on_surface;
+    }
+
+    &:hover {
+        background-color: colors.$surface_container_highest;
+        .m3-button-icon { color: colors.$on_surface; }
+    }
+
+    &.active {
+        background-color: colors.$primary_container;
+
+        .m3-button-icon { color: colors.$on_primary_container; }
+
+        &:hover { background-color: colors.$primary_container; }
+    }
+}
+
+// Beat .m3-button.m.icon-only padding (0px 16px) so the tile corners
+// stay symmetric around the centred icon.
+.cc-icon-tile.m3-button.icon-only {
+    padding: 2px;
+}
+
+// Icons inside the edit popover: out-specify the header button's icon
+// colours leaking in through the popover's CSS ancestry (anchor is
+// .cc-header-btn.active while the popover is open, whose icon rule
+// used to paint these $on_primary on $surface_container tiles).
+.cc-detail-popover .cc-edit-panel .cc-icon-tile.m3-button .m3-button-icon {
+    color: colors.$on_surface;
+}
+
+.cc-detail-popover .cc-edit-panel .cc-icon-tile.m3-button:hover .m3-button-icon {
+    color: colors.$on_surface;
+}
+
+.cc-detail-popover .cc-edit-panel .cc-icon-tile.m3-button.active .m3-button-icon {
+    color: colors.$on_primary_container;
+}
+
+.cc-edit-panel {
+    padding: 0px;
+    border-radius: 20px;
+}
+
+// Popover titles (e.g. "Add options") get the same treatment as the
+// in-panel .cc-list-title, which is scoped under .quick-center.
+.cc-detail-popover .cc-list-title {
+    font-size: 9pt;
+    font-weight: 600;
+    color: colors.$on_surface_variant;
 }
 
 /* Compact sliders (audio tab + detail popovers).  The M3 slider look

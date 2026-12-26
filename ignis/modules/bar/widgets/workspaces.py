@@ -301,8 +301,9 @@ class Workspaces(widgets.EventBox):
         direction = 1 if end > start else -1
         scale = user_settings.remix.animations.duration_scale or 1.0
         # ~60 fps stepping so the highlight glides across the strip instead
-        # of stuttering at the older 45-55 ms rate.
-        step_ms = 16
+        # of stuttering at the older 45-55 ms rate (scaled by the user's
+        # duration_scale, but never slower than 16 ms).
+        step_ms = max(16, int(16 * scale))
         timeout_ms = int(200 * scale)
 
         target = buttons[end]
@@ -334,7 +335,10 @@ class Workspaces(widgets.EventBox):
                         except Exception:
                             pass
                     self._slide_buttons = []
-                    target.set_slide_suppressed(False)
+                    try:
+                        target.set_slide_suppressed(False)
+                    except Exception:
+                        pass
                     self._slide_target = None
                     self._slide_timer = None
                     return False

@@ -13,6 +13,7 @@ joined with "+", followed by the key, e.g. "Super+Shift+S" or a bare
 """
 
 import glob
+import json
 import os
 import re
 import shutil
@@ -804,6 +805,76 @@ def add_action_binding(action_id: str, combo: str, compositor: str) -> tuple[boo
             return True, "Shortcut added and Hyprland reloaded."
         except Exception as e:
             return False, f"Failed to add shortcut: {e}"
+
+
+def add_custom_binding(name: str, command: str, combo: str, compositor: str) -> tuple[bool, str]:
+    """Append a user-defined command binding to the Starlight managed
+    section, with the same backup + validation + rollback as the
+    Starlight action bindings. The one-line name comment above the bind
+    keeps the managed section readable in the config file."""
+    name = re.sub(r"\s+", " ", (name or "")).strip()[:60]
+    command = (command or "").strip()
+    if not name:
+        return False, "Give the shortcut a name first."
+    if not command:
+        return False, "Enter a command to run when the shortcut is pressed."
+    combo = normalize_combo(combo) if combo else None
+    if not combo:
+        return False, "Choose a shortcut combination first."
+    quoted = json.dumps(command, ensure_ascii=False)
+
+    if compositor == "niri":
+        bak = _backup(NIRI_MANAGED) if os.path.exists(NIRI_MANAGED) else None
+        try:
+            existing = ""
+            if os.path.exists(NIRI_MANAGED):
+                with open(NIRI_MANAGED, encoding="utf-8") as f:
+                    existing = f.read()
+            block = existing
+            if "binds {" not in block:
+                block += '\nbinds {\n    // Starlight managed bindings\n}\n'
+            idx = block.rfind("}")
+            lines = (f"    // Starlight shortcut: {name}\n"
+                     f'    {niri_combo(combo)} {{ spawn "sh" "-c" {quoted}; }}\n')
+            block = block[:idx] + lines + block[idx:]
+            _atomic_write(NIRI_MANAGED, block)
+            with open(NIRI_MAIN, encoding="utf-8") as f:
+                main = f.read()
+            if "starlight-keybinds.kdl" not in main:
+                _backup(NIRI_MAIN)
+                _atomic_write(NIRI_MAIN, main.rstrip() + '\ninclude "starlight-keybinds.kdl"\n')
+            ok, msg = _validate_niri()
+            if not ok:
+                if bak:
+                    shutil.copy2(bak, NIRI_MANAGED)
+                return False, f"Validation failed: {msg}"
+            _reload("niri")
+            return True, f"Shortcut “{name}” added ({display_combo(combo, compositor)})."
+        except Exception as e:
+            return False, f"Failed to add shortcut: {e}"
+
+    path = os.path.join(HYPR_DIR, "keybinds.lua")
+    if not os.path.isfile(path):
+        return False, "keybinds.lua not found."
+    bak = _backup(path)
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        marker = "-- >>> Starlight managed bindings (added by Starlight Settings)"
+        if marker not in text:
+            text = text.rstrip() + f"\n\n{marker}\n"
+        short_name = name.replace("\n", " ")
+        text += (f"-- Starlight shortcut: {short_name}\n"
+                 f"bind({hypr_combo_literal(combo)}, exec({quoted}))\n")
+        _atomic_write(path, text)
+        ok, msg = _validate_hyprland(path)
+        if not ok:
+            shutil.copy2(bak, path)
+            return False, f"Validation failed, restored: {msg}"
+        _reload("hyprland")
+        return True, f"Shortcut “{name}” added ({display_combo(combo, compositor)}) and Hyprland reloaded."
+    except Exception as e:
+        return False, f"Failed to add shortcut: {e}"
 
 
 def delete_binding(entry: dict) -> tuple[bool, str]:

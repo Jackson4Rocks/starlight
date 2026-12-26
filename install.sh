@@ -3,9 +3,13 @@
 #
 # Copies the Ignis shell config (ignis/ and matugen/) into ~/.config,
 # installs the Niri or Hyprland config, the default wallpaper and the
-# screenshot helper. Running it again updates an existing install:
-# replaced files are backed up next to the originals (*.bak.<timestamp>)
-# and user_settings.json / colors.scss are carried over.
+# screenshot helper. The copy is whole-tree: every fix in the checkout
+# (bar/control-centre theming, clipboard thumbnails, OSD animation,
+# keyboard settings) lands in one pass — there are no per-fix patch
+# steps any more, just a post-install marker check. Running it again
+# updates an existing install: replaced files are backed up next to
+# the originals (*.bak.<timestamp>) and user_settings.json, the
+# generated colors.scss and styles/preview-colors.scss are carried over.
 #
 # Usage:
 #   ./install.sh [--compositor auto|niri|hyprland|both] [--skip-deps]
@@ -65,8 +69,8 @@ Options:
   -h, --help                             Show this help
 
 Running the script again updates the install. It backs up any file it
-replaces to <file>.bak.<timestamp> and keeps your user_settings.json
-and generated colors.scss.
+replaces to <file>.bak.<timestamp> and keeps your user_settings.json,
+generated colors.scss and styles/preview-colors.scss.
 EOF
 }
 
@@ -204,8 +208,12 @@ ensure_aur_helper() {
 }
 
 deps_arch() {
+    # cliphist: clipboard history backend. gdk-pixbuf2: clipboard
+    # thumbnail transcoding. lua (luac): keybind config validation.
+    # kitty/fastfetch: terminal + its startup fetch (configs below).
     local official=(git base-devel dart-sass matugen adw-gtk-theme
-                    gnome-bluetooth-3.0 wl-clipboard grim slurp)
+                    gnome-bluetooth-3.0 wl-clipboard cliphist gdk-pixbuf2 lua
+                    kitty fastfetch grim slurp)
     say "Installing Arch packages: ${official[*]}"
     run sudo pacman -S --needed --noconfirm "${official[@]}" \
         || warn "pacman failed for some packages; continuing"
@@ -263,6 +271,17 @@ deps_from_source() {
         warn "cargo not found; install Matugen manually: https://github.com/InioX/matugen"
     fi
     install_material_font
+    # cliphist (clipboard history) is not packaged on Fedora/Debian;
+    # build it with Go when available, otherwise just warn.
+    if ! command -v cliphist >/dev/null 2>&1; then
+        if command -v go >/dev/null 2>&1; then
+            say "Installing cliphist with go ..."
+            run go install github.com/sentriz/cliphist@latest \
+                || warn "go install of cliphist failed; see https://github.com/sentriz/cliphist"
+        else
+            warn "cliphist not found; the clipboard manager needs it: https://github.com/sentriz/cliphist"
+        fi
+    fi
     if ! command -v sass >/dev/null 2>&1; then
         if command -v npm >/dev/null 2>&1; then
             say "Installing dart-sass with npm ..."
@@ -281,7 +300,7 @@ deps_from_source() {
 deps_fedora() {
     local pkgs=(git cargo python3 python3-pip python3-devel meson ninja-build
                 pkg-config scdoc gcc make gnome-bluetooth-libs adw-gtk3-theme
-                wl-clipboard grim slurp python3-cairo-devel
+                wl-clipboard gdk-pixbuf2 lua kitty fastfetch grim slurp python3-cairo-devel
                 gobject-introspection-devel glib2-devel libxkbcommon-devel
                 wayland-devel wayland-protocols-devel vala libgee-devel
                 pulseaudio-libs-devel lz4-devel libdisplay-info-devel
@@ -294,7 +313,7 @@ deps_fedora() {
 deps_debian() {
     local pkgs=(git curl python3 python3-pip cargo meson ninja-build pkg-config
                 scdoc gcc make libgnome-bluetooth-3.0-13 adw-gtk-theme dart-sass
-                wl-clipboard grim slurp libxkbcommon-dev wayland-dev
+                wl-clipboard libgdk-pixbuf-2.0-0 lua5.4 kitty fastfetch grim slurp libxkbcommon-dev wayland-dev
                 libdisplay-info-dev libliftoff-dev python3-cairo-dev
                 libgirepository1.0-dev libglib2.0-dev libgee-0.8-dev vala
                 libpulse-dev liblz4-dev fonts-material-design-icons-iconfont)
@@ -314,7 +333,7 @@ install_deps() {
             warn "install these yourself, then re-run with --skip-deps:"
             warn "  a compositor (niri or hyprland), Ignis + Ignis GVC, Matugen,"
             warn "  swww, gnome-bluetooth, adw-gtk3, dart-sass,"
-            warn "  the Material Symbols font, wl-clipboard, grim, slurp"
+            warn "  the Material Symbols font, wl-clipboard, cliphist, grim, slurp"
             ;;
     esac
 }
@@ -409,16 +428,24 @@ replace_config_tree() {
     [ -d "$src" ] || die "source folder not found: $src"
 
     if [ "$DRY_RUN" = 1 ]; then
-        printf '  + replace %s with %s (old copy backed up to %s.bak.%s, user_settings.json/colors.scss kept)\n' \
+        printf '  + replace %s with %s (old copy backed up to %s.bak.%s, user_settings.json/colors.scss/preview-colors.scss kept)\n' \
             "$dst" "$src" "$dst" "$TS"
         return 0
     fi
 
+    # Generated/user files that survive an update: settings, the
+    # Matugen palette, and the generated preview palette (the repo
+    # ships a stub for the latter; final_setup replaces a stub with
+    # the shipped default on fresh installs).
+    local kept_files=(user_settings.json colors.scss styles/preview-colors.scss)
     local keep=""
     keep="$(mktemp -d)"
     local f
-    for f in user_settings.json colors.scss; do
-        [ -f "$dst/$f" ] && cp -a "$dst/$f" "$keep/$f"
+    for f in "${kept_files[@]}"; do
+        if [ -f "$dst/$f" ]; then
+            mkdir -p "$keep/$(dirname "$f")"
+            cp -a "$dst/$f" "$keep/$f"
+        fi
     done
 
     if [ -e "$dst" ]; then
@@ -428,8 +455,11 @@ replace_config_tree() {
     mkdir -p "$dst"
     cp -a "$src/." "$dst/" || die "failed to copy $src to $dst"
 
-    for f in user_settings.json colors.scss; do
-        [ -f "$keep/$f" ] && cp -a "$keep/$f" "$dst/$f"
+    for f in "${kept_files[@]}"; do
+        if [ -f "$keep/$f" ]; then
+            mkdir -p "$dst/$(dirname "$f")"
+            cp -a "$keep/$f" "$dst/$f"
+        fi
     done
     rm -rf "$keep"
 
@@ -451,16 +481,148 @@ install_compositor_configs() {
         hyprland|both)
             say "Installing Hyprland config ..."
             local f
-            for f in "$SOURCE/stardefaults/hyprland"/*.lua; do
-                [ -e "$f" ] || continue
-                copy_file_with_backup "$f" "$CONFIG_HOME/hypr/$(basename "$f")"
-            done
-            if [ -f "$CONFIG_HOME/hypr/hyprland.conf" ]; then
-                warn "$CONFIG_HOME/hypr/hyprland.conf left in place."
-                warn "Hyprland 0.55+ loads hyprland.lua; move the .conf aside if the Lua config is ignored."
-            fi
-            ;;
+                    for f in "$SOURCE/stardefaults/hyprland"/*.lua; do
+            [ -e "$f" ] || continue
+            copy_file_with_backup "$f" "$CONFIG_HOME/hypr/$(basename "$f")"
+        done
+        if [ -f "$CONFIG_HOME/hypr/hyprland.conf" ]; then
+            warn "$CONFIG_HOME/hypr/hyprland.conf left in place."
+            warn "Hyprland 0.55+ loads hyprland.lua; move the .conf aside if the Lua config is ignored."
+        fi
+        ;;
     esac
+
+    # NOTE: shell fixes (workspace-slide, bar/control-centre theming,
+    # clipboard thumbnails, OSD animation, keyboard settings) are NOT
+    # patched in here file-by-file any more. replace_config_tree() has
+    # already copied the whole ignis/ tree from this checkout, so they
+    # all land in one pass; verify_installed_fixes() below only checks
+    # the result and warns if the source checkout looks stale.
+}
+
+# Post-install sanity check: confirm the installed tree actually
+# contains the current shell fixes. Warns (never copies individual
+# files) so a stale/partial source checkout is obvious instead of
+# silently shipping an old shell.
+verify_installed_fixes() {
+    local ignis_dir="$CONFIG_HOME/ignis"
+    if [ "$DRY_RUN" = 1 ]; then
+        printf '  + verify installed shell contains current fixes\n'
+        return 0
+    fi
+    local failures=0
+    check_marker() {
+        # check_marker RELPATH MARKER
+        if ! grep -qF "$2" "$ignis_dir/$1" 2>/dev/null; then
+            warn "installed $1 looks stale (missing marker: $2); re-run install.sh from a fresh checkout"
+            failures=1
+        fi
+    }
+    check_marker "styles/bar.scss" "bar-clock-widget .clock-pill:hover"
+    check_marker "styles/bar.scss" "module-backgrounds .joined-clock-tray"
+    check_marker "styles/controlcenter.scss" "cc-detail-popover .cc-edit-panel .cc-icon-tile"
+    check_marker "modules/clipboard/clipboard.py" "_binary_image_mime"
+    check_marker "modules/osd/osd.py" "_animate_progress_to"
+    check_marker "modules/settings/tabs/keyboard.py" "Add a new shortcut"
+    check_marker "scripts/keybinds.py" "def add_custom_binding"
+    if ! grep -qE '^[[:space:]]*background_blur[[:space:]]' "$CONFIG_HOME/kitty/kitty.conf" 2>/dev/null; then
+        warn "installed kitty.conf is missing background_blur (kitty blur); re-run install.sh from a fresh checkout"
+        failures=1
+    fi
+    [ -f "$CONFIG_HOME/fastfetch/config.jsonc" ] || {
+        warn "installed fastfetch config missing ($CONFIG_HOME/fastfetch/config.jsonc); re-run install.sh from a fresh checkout"
+        failures=1
+    }
+    [ "$failures" = 0 ] && say "  verified installed shell contains current fixes"
+    return 0
+}
+
+# Does this rc file already run fastfetch as a command (as opposed to
+# merely mentioning a fastfetch/ path, e.g. nebula-fetch)?
+rc_runs_fastfetch() { grep -Eq '(^|[[:space:];&|])fastfetch([[:space:]]|$)' "$1" 2>/dev/null; }
+
+# Make fastfetch the first thing interactive shells print (before the
+# prompt): fish keeps its existing block if it has one, bash gets the
+# block right after the interactive guard, zsh at the top of .zshrc.
+# Any active nebula-fetch invocations in bash/zsh are commented out
+# (with a backup) so shells don't print two fetches back to back.
+ensure_fastfetch_first() {
+    # --- fish ---
+    local fish_rc="$CONFIG_HOME/fish/config.fish"
+    if [ -f "$fish_rc" ]; then
+        if rc_runs_fastfetch "$fish_rc"; then
+            say "  fastfetch already runs first in fish config"
+        elif [ "$DRY_RUN" = 1 ]; then
+            printf '  + append fastfetch-on-interactive block to %s\n' "$fish_rc"
+        else
+            cp -a "$fish_rc" "$fish_rc.bak.$TS"
+            {
+                printf '\n# >>> Starlight fastfetch >>>\n'
+                printf 'if status is-interactive\n'
+                printf '    command -v fastfetch &> /dev/null && fastfetch\n'
+                printf 'end\n'
+                printf '# <<< Starlight fastfetch <<<\n'
+            } >> "$fish_rc"
+            say "  fastfetch now runs first in fish config (backup: $fish_rc.bak.$TS)"
+        fi
+    fi
+
+    # --- bash / zsh ---
+    local rc_file rc_name
+    for rc_file in "$HOME/.bashrc" "$HOME/.zshrc"; do
+        [ -f "$rc_file" ] || continue
+        rc_name="$(basename "$rc_file")"
+        if rc_runs_fastfetch "$rc_file"; then
+            say "  fastfetch already runs first in $rc_name"
+            continue
+        fi
+        if [ "$DRY_RUN" = 1 ]; then
+            printf '  + add fastfetch-first block to %s (commenting any nebula-fetch line)\n' "$rc_file"
+            continue
+        fi
+        cp -a "$rc_file" "$rc_file.bak.$TS"
+        # Comment out active nebula-fetch invocations (backup above
+        # keeps this reversible): fastfetch below runs first instead.
+        if grep -Eq '^[[:space:]]*[^#].*nebula-fetch' "$rc_file"; then
+            sed -i -E '/^[[:space:]]*[^#].*nebula-fetch/s|^|# Starlight installer disabled (superseded by fastfetch): |' "$rc_file"
+            say "  commented nebula-fetch out of $rc_name (fastfetch runs first now)"
+        fi
+        local block tmp guard_line
+        block="$(printf '# >>> Starlight fastfetch >>>\n[[ $- == *i* ]] && command -v fastfetch >/dev/null 2>&1 && fastfetch\n# <<< Starlight fastfetch <<<\n')"
+        tmp="$(mktemp)"
+        guard_line="$(grep -n -m1 -E '^\[\[ \$- != \*i\* \]\] && return' "$rc_file" | cut -d: -f1)"
+        if [ -n "$guard_line" ]; then
+            head -n "$guard_line" "$rc_file" > "$tmp"
+            printf '\n%s\n' "$block" >> "$tmp"
+            tail -n "+$((guard_line + 1))" "$rc_file" >> "$tmp"
+        else
+            printf '%s\n' "$block" > "$tmp"
+            cat "$rc_file" >> "$tmp"
+        fi
+        cat "$tmp" > "$rc_file"
+        rm -f "$tmp"
+        say "  fastfetch now runs first in $rc_name (backup: $rc_file.bak.$TS)"
+    done
+}
+
+install_kitty_fastfetch() {
+    say "Installing Kitty and Fastfetch configs ..."
+    if [ ! -d "$SOURCE/kitty" ] && [ ! -d "$SOURCE/fastfetch" ]; then
+        warn "no kitty/ or fastfetch/ in this checkout; skipping (update the checkout to get them)"
+        return 0
+    fi
+    # kitty.conf ships with transparency + background blur enabled
+    # (background_opacity < 1 + background_blur); colours come from
+    # the generated colors.conf (matugen, in final_setup).
+    copy_file_with_backup "$SOURCE/kitty/kitty.conf" "$CONFIG_HOME/kitty/kitty.conf"
+    copy_file_with_backup "$SOURCE/kitty/starlight-fastfetch-logo.txt" "$CONFIG_HOME/kitty/starlight-fastfetch-logo.txt"
+    if [ "$DRY_RUN" = 0 ] && [ -f "$CONFIG_HOME/kitty/kitty.conf" ] \
+        && ! grep -qE '^[[:space:]]*background_blur[[:space:]]' "$CONFIG_HOME/kitty/kitty.conf"; then
+        warn "installed kitty.conf has no background_blur setting; add 'background_blur 24' and an opacity < 1 for blur"
+    fi
+    copy_file_with_backup "$SOURCE/fastfetch/config.jsonc" "$CONFIG_HOME/fastfetch/config.jsonc"
+    copy_file_with_backup "$SOURCE/fastfetch/starlight-ascii.txt" "$CONFIG_HOME/fastfetch/starlight-ascii.txt"
+    ensure_fastfetch_first
 }
 
 final_setup() {
@@ -546,6 +708,8 @@ final_setup() {
     if [ -e /usr/local/bin/starlight-update ]; then
         warn "/usr/local/bin/starlight-update (from the old Python installer) may shadow ~/.local/bin/starlight-update"
     fi
+
+    verify_installed_fixes
 }
 
 restart_ignis_if_running() {
@@ -581,7 +745,10 @@ restart_ignis_if_running() {
 check_commands() {
     say "Checking for required commands ..."
     local missing=0 c
-    for c in ignis matugen sass; do
+    # ignis/matugen/sass: core shell. cliphist/wl-copy: clipboard
+    # manager. luac is optional (keybind validation falls back to a
+    # no-op without it), so it only warns below.
+    for c in ignis matugen sass cliphist wl-copy kitty fastfetch; do
         if command -v "$c" >/dev/null 2>&1; then
             say "  ok: $c"
         else
@@ -589,6 +756,9 @@ check_commands() {
             missing=1
         fi
     done
+    if ! command -v luac >/dev/null 2>&1; then
+        warn "  missing: luac (optional; keybind edits skip Lua validation)"
+    fi
     if command -v swww >/dev/null 2>&1 || command -v awww >/dev/null 2>&1; then
         say "  ok: swww/awww"
     else
@@ -638,11 +808,24 @@ uninstall() {
         dst="$CONFIG_HOME/niri/config.kdl"
         local niri_src="$SOURCE/stardefaults/config.kdl"
         [ -f "$dst" ] && cmp -s "$niri_src" "$dst" && remove_list+=("$dst")
+        local term_rel
+        for term_rel in kitty/kitty.conf kitty/starlight-fastfetch-logo.txt \
+                        fastfetch/config.jsonc fastfetch/starlight-ascii.txt; do
+            dst="$CONFIG_HOME/$term_rel"
+            [ -f "$dst" ] && cmp -s "$SOURCE/$term_rel" "$dst" && remove_list+=("$dst")
+        done
+        # Shell rc fastfetch blocks are left in place on uninstall
+        # (they are guarded by command -v fastfetch and harmless
+        # without it); remove the Starlight block lines by hand.
     else
         warn "no source checkout available to compare against;"
         warn "the whole ~/.config/ignis and ~/.config/matugen directories will be listed"
         [ -e "$CONFIG_HOME/ignis" ] && remove_list+=("$CONFIG_HOME/ignis")
         [ -e "$CONFIG_HOME/matugen" ] && remove_list+=("$CONFIG_HOME/matugen")
+        for term_rel in kitty/kitty.conf kitty/starlight-fastfetch-logo.txt \
+                        fastfetch/config.jsonc fastfetch/starlight-ascii.txt; do
+            [ -e "$CONFIG_HOME/$term_rel" ] && remove_list+=("$CONFIG_HOME/$term_rel")
+        done
         local m
         for m in hyprland.lua animations.lua autostart.lua environment.lua \
                  integrations.lua keybinds.lua monitors.lua settings.lua \
@@ -775,6 +958,8 @@ main() {
     if [ "$CHOSEN_COMPOSITOR" != none ]; then
         install_compositor_configs
     fi
+
+    install_kitty_fastfetch
 
     final_setup
 

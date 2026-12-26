@@ -2,7 +2,7 @@
 
 // Power Options
 .osd {
-    background: colors.$surface_container;
+    background: rgba(colors.$surface_container, 0.88);
     border: 1px solid rgba(colors.$outline_variant, 0.5);
     padding: 10px;
     border-radius: 25px;

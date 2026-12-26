@@ -174,11 +174,20 @@
         }
     }
 
-    .system-info-tray:hover,
-    .recording-indicator:hover {
+    // Control-centre tray hover uses the same primary_container pair
+    // as the clock pill / launcher, so tray and clock read as one
+    // highlight when joined. (Was $on_surface on $on_surface, which
+    // painted the icons the same colour as the background.)
+    .system-info-tray:hover {
         border-radius: 999px;
         background: colors.$primary_container;
         color: colors.$on_primary_container;
+    }
+
+    .recording-indicator:hover {
+        border-radius: 999px;
+        background: colors.$on_surface;
+        color: colors.$on_surface;
     }
 }
 
@@ -316,16 +325,38 @@
     color: colors.$on_primary_container;
 }
 
+// In module-backgrounds mode a standalone clock pill paints the same
+// surface_container as every other module box, not the lighter
+// surface_container_high above. (Inside the joined pill the
+// .joined-clock-tray .clock-pill rule below keeps it transparent;
+// it comes later at equal specificity.)
+.bar.module-backgrounds .clock-pill {
+    background: colors.$surface_container;
+}
+.bar.module-backgrounds .clock-pill:hover {
+    background: colors.$primary_container;
+    color: colors.$on_primary_container;
+}
+
 // Clock (time/date) + system tray (control-centre cluster) joined
 // into ONE pill (see Bar.update_layout): a single shared background
 // and ONE joined highlight — hovering either half highlights the
 // whole pill (:hover also matches ancestors of the hovered child
 // in GTK, so the wrapper rule fires from both the tray cluster and
-// the clock button). The clock's own pill background is
-// transparent inside it; the per-half hover segments paint the
-// same colour, so the seam disappears under the joined highlight.
-// In separated+bar-background mode the bar-area container already
-// paints the pill, so the wrapper stays transparent at rest there.
+// the clock button). The children must stay transparent on hover
+// (below): if they painted their own half-pill highlights, the
+// tray's segment (a different colour) showed as a second highlight
+// next to the wrapper's.
+// Rest theming matches the rest of the bar: the shared frosted
+// translucent ground by default (like the other module clusters),
+// or the same surface_container as every other module box when
+// module-backgrounds is on. (Previously: surface_container_high
+// always, but forced transparent in separated mode — so the CC pill
+// was lighter than the bar in full mode and darker than the other
+// pills in separated mode.)
+.bar.module-backgrounds .joined-clock-tray {
+    background: colors.$surface_container;
+}
 .bar .joined-clock-tray {
     border-radius: 999px;
     padding: 0px 6px;
@@ -353,15 +384,22 @@
         padding-left: 6px;
     }
 
-    .clock-pill:hover {
-        border-radius: 0px 999px 999px 0px;
-    }
-
-    .system-info-tray:hover {
-        border-radius: 999px 0px 0px 999px;
+    // No per-half hover backgrounds inside the joined pill: only the
+    // wrapper paints a highlight. The clock selector spells out the
+    // intermediate .bar-clock-widget box so it out-specifies
+    // .bar.separated .clock-pill:hover (which otherwise ties and,
+    // coming later, repainted the time segment on hover).
+    .bar-clock-widget .clock-pill:hover,
+    .system-info-tray:hover,
+    .system-info-tray-container:hover {
+        background: transparent;
     }
 }
-.bar.separated.bar-background .joined-clock-tray {
+// Separated mode without module backgrounds: the bar-area container
+// already paints the pill ground, so the wrapper stays transparent
+// at rest there too (the module-backgrounds rule above owns the
+// pill colour when that mode is on).
+.bar.separated.bar-background:not(.module-backgrounds) .joined-clock-tray {
     background: transparent;
 }
 // Out-specify the transparent rule above so the joined highlight
@@ -482,15 +520,20 @@
     }
 }
 
+// Battery level is a translucent fill over the pill ground (no solid
+// light track), so the battery reads as part of the bar theming at
+// rest instead of a permanently highlighted inner pill. Text stays
+// on_surface at rest and flips to on_primary_container under the
+// tray/pill hover highlight (rules below).
 .battery-widget {
     .battery-box {
         border-radius: 20px;
-        background: rgba(colors.$on_surface, 0.6);
-        color: colors.$surface;
+        background: transparent;
+        color: colors.$on_surface;
         font-weight: 700;
         font-size: 8.5pt;
         .battery-fill {
-            background: colors.$on_surface;
+            background: rgba(colors.$on_surface, 0.28);
         }
         .battery-status {
             font-size: 10pt;
@@ -499,25 +542,26 @@
     }
     &.low {
         .battery-box {
-            background: rgba(colors.$error, 0.7);
-            color: colors.$on_error;
             .battery-fill {
-                background: colors.$error;
+                background: rgba(colors.$error, 0.55);
             }
         }
     }
     &.charging {
         .battery-box {
-            background: rgba(lightgreen, 0.6);
-            color: colors.$surface;
             .battery-fill {
-                background: lightgreen;
+                background: rgba(lightgreen, 0.45);
             }
             .battery-status {
                 font-variation-settings: "FILL" 1;
             }
         }
     }
+}
+
+.bar .system-info-tray:hover .battery-box,
+.bar .joined-clock-tray:hover .battery-box {
+    color: colors.$on_primary_container;
 }
 
 .system-info-tray {
@@ -529,12 +573,6 @@
             font-size: 13.5pt;
             font-weight: 500;
         }
-    }
-
-    &:hover {
-        border-radius: 999px;
-        background: colors.$primary_container;
-        color: colors.$on_primary_container;
     }
 
     transition: 200ms;
