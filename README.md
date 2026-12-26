@@ -177,7 +177,7 @@ The installer also sets up a `starlight-update` command where applicable.
 ./install.sh --uninstall
 ```
 
-The uninstaller lists the files it plans to remove. Modified files are left alone, and installed packages and timestamped backup files are not removed automatically.
+The uninstaller lists the files it plans to remove. Review that list before confirming: it leaves files detected as modified alone, but removes Starlight-managed settings and generated color files. Installed packages and timestamped backup files are not removed automatically.
 
 ## Configuration and project layout
 
