@@ -2,7 +2,7 @@
 
 <img src="branding/starlight-banner.jpeg" alt="Starlight" width="92%">
 
-# Starlight
+# ✨ Starlight
 
 **An Expressive Shell for Hyprland**
 
@@ -18,7 +18,7 @@
 
 ---
 
-## About
+## 🌌 About
 
 Starlight is a modular Linux desktop shell built with **[Ignis](https://github.com/ignis-sh/ignis)** for **Hyprland**. Its visual language takes inspiration from **Material 3 Expressive**: tonal surfaces, expressive shapes, thoughtful spacing, and fluid motion, with dynamic colours generated from your wallpaper.
 
@@ -26,24 +26,24 @@ The project continues the work started by [Exo](https://github.com/debuggyo/Exo)
 
 Starlight is still a work in progress. Features, defaults, and installation behavior may change.
 
-## Features
+## ✨ Features
 
-- **Material 3 Expressive design** — consistent surfaces, shapes, typography, and motion across the shell.
-- **Desktop bar** — workspace and system widgets in a cohesive shell layout.
-- **Quick Center** — convenient access to common system controls.
-- **Application launcher** — search and launch applications.
-- **Settings** — configure the shell and its appearance.
-- **Notifications and OSD** — integrated notifications and on-screen feedback.
-- **Power menu and calendar** — quick access to session actions and date information.
-- **Clipboard manager** — browse clipboard history with the configured clipboard backend.
-- **Wallpaper picker** — select wallpapers and update the generated colour palette.
-- **Overview** — a dedicated view for navigating windows and workspaces.
-- **Dynamic theming** — [Matugen](https://github.com/InioX/matugen) generates a palette from your wallpaper.
-- **Kitty and Fastfetch configs** — matching terminal appearance and startup information.
-- **Capture and recording helpers** — screenshot shortcuts and optional screen-recording integration.
-- **Hyprland configuration** — native Lua configuration for Hyprland 0.55+.
+- 🎨 **Material 3 Expressive design** — consistent surfaces, shapes, typography, and motion across the shell.
+- 📊 **Desktop bar** — workspace and system widgets in a cohesive shell layout.
+- 🎛️ **Quick Center** — convenient access to common system controls.
+- 🚀 **Application launcher** — search and launch applications.
+- ⚙️ **Settings** — configure the shell and its appearance.
+- 🔔 **Notifications and OSD** — integrated notifications and on-screen feedback.
+- 🔋 **Power menu and calendar** — quick access to session actions and date information.
+- 📋 **Clipboard manager** — browse clipboard history with the configured clipboard backend.
+- 🖼️ **Wallpaper picker** — select wallpapers and update the generated colour palette.
+- 🪟 **Overview** — a dedicated view for navigating windows and workspaces.
+- 🌈 **Dynamic theming** — [Matugen](https://github.com/InioX/matugen) generates a palette from your wallpaper.
+- 🐱 **Kitty and Fastfetch configs** — matching terminal appearance and startup information.
+- 🎥 **Capture and recording helpers** — screenshot shortcuts and optional screen-recording integration.
+- 🐧 **Hyprland configuration** — native Lua configuration for Hyprland 0.55+.
 
-## Screenshots
+## 📸 Screenshots
 
 <div align="center">
   <img src="starshots/Screenshot%20-%201.png" alt="Starlight screenshot 1" width="32%">
@@ -57,7 +57,7 @@ Starlight is still a work in progress. Features, defaults, and installation beha
   <img src="starshots/Screenshot%20-%209.png" alt="Starlight screenshot 9" width="32%">
 </div>
 
-## Requirements
+## 📋 Requirements
 
 - A Linux system running a **Wayland** session.
 - **Hyprland 0.55 or newer** for the native Lua configuration.
@@ -65,7 +65,7 @@ Starlight is still a work in progress. Features, defaults, and installation beha
 
 **Arch Linux is the recommended environment.** The installer can also handle dependency setup on supported Fedora- and Debian-based systems, but package availability and naming may vary. Some integrations are optional and are only available when their corresponding applications or services are installed.
 
-## Installation
+## 🚀 Installation
 
 Clone the repository and run the installer:
 
@@ -77,7 +77,7 @@ cd starlight
 
 The installer handles dependency setup where supported, copies Starlight's configuration, and prepares the selected compositor configuration. Review its prompts before allowing package or configuration changes.
 
-### Installer options
+### ⚙️ Installer options
 
 | Option | Purpose |
 | --- | --- |
@@ -97,7 +97,7 @@ For example, to preview a Hyprland installation:
 
 The installer backs up files it replaces. It also preserves user settings and generated colour files when updating an existing installation.
 
-## Updating
+## 🔄 Updating
 
 From your Starlight checkout:
 
@@ -109,7 +109,7 @@ git pull
 
 Running the installer again applies the current repository configuration while keeping the supported user settings and creating backups of replaced files.
 
-## Uninstalling
+## 🗑️ Uninstalling
 
 From the repository directory:
 
@@ -119,7 +119,7 @@ From the repository directory:
 
 The uninstaller removes Starlight-managed files. Modified files are left alone; review the installer output before removing any remaining backups or dependencies.
 
-## Default keybindings
+## ⌨️ Default keybindings
 
 The following shortcuts are defined in `stardefaults/hyprland/keybinds.lua`. `Super` is the modifier key configured by the default setup.
 
@@ -148,7 +148,7 @@ The following shortcuts are defined in `stardefaults/hyprland/keybinds.lua`. `Su
 
 Volume, microphone, brightness, and media controls are also mapped to their respective multimedia keys. Edit the Lua files in `stardefaults/hyprland/` to customize the Hyprland defaults.
 
-## Repository layout
+## 🗂️ Repository layout
 
 ```text
 starlight/
@@ -164,7 +164,7 @@ starlight/
 └── docs/                   # Project website
 ```
 
-## Troubleshooting
+## 🛠️ Troubleshooting
 
 **The shell does not start**
 
@@ -186,7 +186,7 @@ starlight/
 
 For bugs and feature requests, [open an issue](https://github.com/Jackson4Rocks/starlight/issues).
 
-## Credits
+## 🙏 Credits
 
 - **[debuggyo](https://github.com/debuggyo)** — creator of [Exo](https://github.com/debuggyo/Exo), the original project Starlight is derived from.
 - **[Ignis](https://github.com/ignis-sh/ignis)** — the shell framework.
